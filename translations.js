@@ -168,6 +168,7 @@ const translations = {
     "auth_modal_lead": "Access verified soil testing records, TEA feasibility dossiers, and satellite crop-waste monitoring.",
     "auth_btn_google": "Sign In with Google",
     "auth_trust_note": "End-to-end encrypted biometric & Aadhaar/KVK SSO compliant.",
+    "btn_save_formulation": "Save Formulation to Cloud (MongoDB)",
 
     // Official Government Resources Module
     "gov_badge": "National Agricultural Portals & Subsidies",
@@ -354,6 +355,7 @@ const translations = {
     "auth_modal_lead": "सत्यापित मृदा परीक्षण रिकॉर्ड, टीईए व्यवहार्यता डोजियर और उपग्रह फसल-अपशिष्ट निगरानी तक पहुंचें।",
     "auth_btn_google": "गूगल के साथ साइन इन करें",
     "auth_trust_note": "सुरक्षित बायोमेट्रिक एवं आधार/केवीके एसएसओ संगत।",
+    "btn_save_formulation": "फॉर्मूलेशन को क्लाउड (MongoDB) में सुरक्षित करें",
 
     // Official Government Resources Module
     "gov_badge": "राष्ट्रीय कृषि पोर्टल एवं सरकारी योजनाएं",

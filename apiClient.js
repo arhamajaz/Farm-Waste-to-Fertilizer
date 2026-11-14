@@ -65,7 +65,7 @@ class ApiClientClass {
    * @param {Object} recipeData
    * @returns {Promise<Object>}
    */
-  async saveRecipe(recipeData) {
+  async saveFormulation(recipeData) {
     const response = await fetch(`${this.baseURL}/recipes`, {
       method: 'POST',
       headers: this.getHeaders(),
@@ -74,10 +74,17 @@ class ApiClientClass {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: Failed to save recipe`);
+      throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: Failed to save formulation recipe`);
     }
 
     return await response.json();
+  }
+
+  /**
+   * Alias for saveFormulation
+   */
+  async saveRecipe(recipeData) {
+    return this.saveFormulation(recipeData);
   }
 
   /**

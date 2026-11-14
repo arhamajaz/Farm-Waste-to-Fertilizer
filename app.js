@@ -1671,6 +1671,50 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Save Formulation Recipe to Cloud (MongoDB) via ApiClient
+  const btnSaveFormulation = document.getElementById('btn-save-formulation');
+  btnSaveFormulation?.addEventListener('click', async () => {
+    const isHi = (currentLang === 'hi');
+    const biochar = parseInt(sliderBiochar?.value || 45, 10);
+    const microbes = parseInt(sliderMicrobes?.value || 25, 10);
+    const minerals = parseInt(sliderMinerals?.value || 30, 10);
+
+    const calculatedCarbon = ((biochar * 0.44) + (microbes * 0.12) + (minerals * 0.02)).toFixed(1);
+    const calculatedNpk = ((minerals * 0.18) + (microbes * 0.11) + (biochar * 0.03)).toFixed(1);
+    const isFCO = (calculatedCarbon >= 14.0 && calculatedNpk >= 6.0);
+
+    const recipeData = {
+      title: `${activeWasteId ? activeWasteId.replace(/-/g, ' ').toUpperCase() : 'PADDY STRAW'} Biochar Inoculant`,
+      feedstockOrigin: activeWasteId || 'rice-husk',
+      ratios: { biochar, microbes, minerals },
+      fcoCompliant: isFCO,
+      isPublic: true,
+      author: window.currentMongoUserId || undefined
+    };
+
+    const originalBtnContent = btnSaveFormulation.innerHTML;
+    btnSaveFormulation.disabled = true;
+    btnSaveFormulation.innerHTML = `
+      <span style="display: inline-block; width: 14px; height: 14px; border: 2px solid #FFFFFF; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 6px;"></span>
+      <span>${isHi ? 'डेटाबेस में सहेजा जा रहा है...' : 'Saving to Database...'}</span>
+    `;
+
+    try {
+      if (window.ApiClient && typeof window.ApiClient.saveFormulation === 'function') {
+        const saved = await window.ApiClient.saveFormulation(recipeData);
+        showToast(isHi ? 'फॉर्मूलेशन सफलतापूर्वक MongoDB में सहेजा गया!' : 'Formulation successfully saved to MongoDB database!');
+      } else {
+        showToast(isHi ? 'एपीआई क्लाइंट अनुपलब्ध।' : 'API Client unavailable.');
+      }
+    } catch (err) {
+      console.warn('[Formulation] Save error:', err);
+      showToast(isHi ? 'फॉर्मूलेशन सहेजने में त्रुटि।' : 'Failed to save formulation to database.');
+    } finally {
+      btnSaveFormulation.disabled = false;
+      btnSaveFormulation.innerHTML = originalBtnContent;
+    }
+  });
+
   // =========================================================================
   // 6. Module 03: TEA, LCA & Circularity Dashboard (Chart.js Integration)
   // =========================================================================
@@ -3106,6 +3150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const fullName = user.fullName || user.displayName || user.name || 'Farmer Partner';
         const firstName = user.firstName || fullName.split(' ')[0];
         const initial = firstName.charAt(0).toUpperCase();
+        window.currentMongoUserId = user._id || user.id || window.currentMongoUserId || null;
 
         if (btnNavLogin) btnNavLogin.classList.add('d-none');
         if (navUserBadge) navUserBadge.classList.remove('d-none');
@@ -3118,10 +3163,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mobileUserAvatar) mobileUserAvatar.textContent = initial;
 
         try {
-          sessionStorage.setItem('krishiurja_user', JSON.stringify({ displayName: fullName, firstName: firstName, fullName: fullName, role: user.role }));
+          sessionStorage.setItem('krishiurja_user', JSON.stringify({ displayName: fullName, firstName: firstName, fullName: fullName, role: user.role, _id: window.currentMongoUserId }));
         } catch (e) {}
       } else {
         window.currentUser = null;
+        window.currentMongoUserId = null;
         if (window.ApiClient && typeof window.ApiClient.setToken === 'function') {
           window.ApiClient.setToken(null);
         }
@@ -3151,14 +3197,17 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
               const mongoUser = await window.ApiClient.verifyUser(token);
               window.currentUser = mongoUser;
+              window.currentMongoUserId = mongoUser?._id || null;
               updateAuthUI(mongoUser);
             } else {
               window.currentUser = user;
+              window.currentMongoUserId = null;
               updateAuthUI(user);
             }
           } catch (apiErr) {
             console.warn('[ApiClient] Backend verifyUser error, falling back to Firebase user:', apiErr);
             window.currentUser = user;
+            window.currentMongoUserId = null;
             updateAuthUI(user);
           }
 
@@ -3172,20 +3221,24 @@ document.addEventListener('DOMContentLoaded', () => {
             fullName: "Ramesh Kumar",
             firstName: "Ramesh",
             email: "ramesh.farmer@kvk.in",
-            firebaseUid: "demo-farmer-uid-123"
+            firebaseUid: "demo-farmer-uid-123",
+            _id: "mongo-user-demo-001"
           };
 
           try {
             if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
               const mongoUser = await window.ApiClient.verifyUser('mock-dev-token-ramesh-123');
               window.currentUser = mongoUser;
+              window.currentMongoUserId = mongoUser?._id || mockUser._id;
               updateAuthUI(mongoUser);
             } else {
               window.currentUser = mockUser;
+              window.currentMongoUserId = mockUser._id;
               updateAuthUI(mockUser);
             }
           } catch (e) {
             window.currentUser = mockUser;
+            window.currentMongoUserId = mockUser._id;
             updateAuthUI(mockUser);
           }
 
@@ -3206,6 +3259,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {}
       window.currentUser = null;
+      window.currentMongoUserId = null;
       if (window.ApiClient && typeof window.ApiClient.setToken === 'function') {
         window.ApiClient.setToken(null);
       }
@@ -3223,6 +3277,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (savedUser) {
         const parsed = JSON.parse(savedUser);
         window.currentUser = parsed;
+        window.currentMongoUserId = parsed._id || null;
         updateAuthUI(parsed);
       }
     } catch (e) {}
@@ -3235,13 +3290,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
               const mongoUser = await window.ApiClient.verifyUser(token);
               window.currentUser = mongoUser;
+              window.currentMongoUserId = mongoUser?._id || null;
               updateAuthUI(mongoUser);
             } else {
               window.currentUser = user;
+              window.currentMongoUserId = null;
               updateAuthUI(user);
             }
           } catch (e) {
             window.currentUser = user;
+            window.currentMongoUserId = null;
             updateAuthUI(user);
           }
         }
