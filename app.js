@@ -195,7 +195,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeFeedstockType = 'paddy';
   let activeHubCategory = 'all';
   let activeHubRole = 'all';
-  let activeHubCropId = 'paddy';
+  let activePrescriptionCat = 'all';
+  let activePrescriptionCropId = 'paddy';
   let activePlaybookWasteId = null;
   let backendStatusState = 'local'; // 'online' | 'api-ready' | 'local'
 
@@ -350,6 +351,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {
         console.warn('[i18n] Error updating info hub:', e);
+      }
+
+      try {
+        if (typeof renderCropPrescriptionHub === 'function') {
+          renderCropPrescriptionHub();
+        }
+      } catch (e) {
+        console.warn('[i18n] Error updating crop prescription hub:', e);
       }
 
       try {
@@ -3249,64 +3258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isHi = (lang === 'hi');
 
     if (hubRoleGroup) {
-      hubRoleGroup.classList.toggle('is-hidden', activeHubCategory === 'crops');
-    }
-
-    if (activeHubCategory === 'crops') {
-      infoHubGrid.classList.add('is-crop-mode');
-      const crops = kb.cropFertilizerGuide || [];
-      const activeCrop = crops.find(c => c.id === activeHubCropId) || crops[0];
-      if (!activeCrop) return;
-      activeHubCropId = activeCrop.id;
-
-      const pillsHtml = crops.map(crop => {
-        const isActive = crop.id === activeCrop.id;
-        return `
-          <button type="button" class="crop-pill-btn ${isActive ? 'active' : ''}" data-crop-id="${crop.id}" aria-pressed="${isActive ? 'true' : 'false'}">
-            <span aria-hidden="true">${crop.icon || '🌱'}</span>
-            <span>${crop.cropName[lang] || crop.cropName.en}</span>
-          </button>
-        `;
-      }).join('');
-
-      infoHubGrid.innerHTML = `
-        <div class="crop-guide-wrapper">
-          <div class="crop-selector-header">
-            <h3 class="crop-selector-title" data-i18n="crop_selector_title">${isHi ? 'सटीक जैव-उर्वरक अनुशंसा के लिए अपनी फसल चुनें' : 'Select Your Crop for Custom Bio-Fertilizer Prescription'}</h3>
-          </div>
-          <div class="crop-selector-pills" role="group" aria-label="Crop Selector">
-            ${pillsHtml}
-          </div>
-          <div class="crop-detail-card">
-            <div class="crop-metric-box highlight-green">
-              <span class="cmb-label" data-i18n="crop_lbl_rec">${isHi ? 'अनुशंसित जैव-उर्वरक' : 'Recommended Bio-Fertilizer'}</span>
-              <div class="cmb-value">${activeCrop.recommendedFertilizer[lang] || activeCrop.recommendedFertilizer.en}</div>
-            </div>
-            <div class="crop-metric-box highlight-saffron">
-              <span class="cmb-label" data-i18n="crop_lbl_yield">${isHi ? 'अपेक्षित उपज एवं गुणवत्ता लाभ' : 'Expected Yield & Quality Boost'}</span>
-              <div class="cmb-value">${activeCrop.expectedYieldBoost[lang] || activeCrop.expectedYieldBoost.en}</div>
-            </div>
-            <div class="crop-metric-box">
-              <span class="cmb-label" data-i18n="crop_lbl_blend">${isHi ? 'आदर्श जैव-मिश्रण अनुपात' : 'Optimal Bio-Blend Composition'}</span>
-              <div class="cmb-value">${activeCrop.bioBlendComposition[lang] || activeCrop.bioBlendComposition.en}</div>
-            </div>
-            <div class="crop-metric-box">
-              <span class="cmb-label" data-i18n="crop_lbl_dosage">${isHi ? 'प्रति हेक्टेयर खुराक' : 'Dosage Per Hectare'}</span>
-              <div class="cmb-value">${activeCrop.dosagePerHectare[lang] || activeCrop.dosagePerHectare.en}</div>
-            </div>
-            <div class="crop-metric-box full-span">
-              <span class="cmb-label" data-i18n="crop_lbl_schemes">${isHi ? 'लागू सरकारी योजनाएं एवं सब्सिडी' : 'Applicable Government Subsidies'}</span>
-              <div class="cmb-value">${activeCrop.applicableSchemes[lang] || activeCrop.applicableSchemes.en}</div>
-            </div>
-            <div class="crop-metric-box full-span">
-              <span class="cmb-label" data-i18n="crop_lbl_tip">${isHi ? 'खेत एवं मृदा स्वास्थ्य सुझाव' : 'Field Soil Health Tip'}</span>
-              <div class="cmb-value">${activeCrop.soilHealthTip[lang] || activeCrop.soilHealthTip.en}</div>
-            </div>
-          </div>
-        </div>
-      `;
-      translateDynamicContainer(infoHubGrid);
-      return;
+      hubRoleGroup.classList.remove('is-hidden');
     }
 
     // Render Policy, Loan & Initiative Cards
@@ -3360,7 +3312,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   infoCategorySelect?.addEventListener('change', (e) => {
-    activeHubCategory = e.target.value || 'all';
+    const selectedVal = e.target.value || 'all';
+    if (selectedVal === 'crops') {
+      // Scroll smoothly to dedicated 12-crop hub and reset dropdown to All Helpful Info
+      activeHubCategory = 'all';
+      infoCategorySelect.value = 'all';
+      renderInfoHub();
+
+      const cropHubTarget = document.getElementById('crop-prescription-hub');
+      if (cropHubTarget) {
+        const offset = siteHeader ? siteHeader.offsetHeight + 12 : 84;
+        window.scrollTo({
+          top: cropHubTarget.getBoundingClientRect().top + window.pageYOffset - offset,
+          behavior: 'smooth'
+        });
+      }
+      return;
+    }
+
+    activeHubCategory = selectedVal;
     renderInfoHub();
   });
 
@@ -3382,14 +3352,154 @@ document.addEventListener('DOMContentLoaded', () => {
     renderInfoHub();
   });
 
-  // Event Delegation for Crop Selector Pills inside #info-hub-grid
-  infoHubGrid?.addEventListener('click', (e) => {
+  // =========================================================================
+  // 9D. Dedicated 12-Crop Bio-Fertilizer Prescription & Making Guide Hub
+  // =========================================================================
+  const cropHubSection = document.getElementById('crop-prescription-hub');
+  const cropSelectorGrid = document.getElementById('crop-selector-grid');
+  const cropPrescriptionMatrix = document.getElementById('crop-prescription-matrix');
+  const cropPreparationGuide = document.getElementById('crop-preparation-guide');
+
+  function renderCropPrescriptionHub() {
+    if (!cropHubSection || !cropSelectorGrid || !cropPrescriptionMatrix || !cropPreparationGuide) return;
+    const kb = window.KrishiKnowledgeBase;
+    if (!kb || !Array.isArray(kb.cropFertilizerGuide)) return;
+
+    const lang = (currentLang === 'hi') ? 'hi' : 'en';
+    const isHi = (lang === 'hi');
+    const allCrops = kb.cropFertilizerGuide;
+
+    // Update Category Filter Pills Active State
+    const catButtons = cropHubSection.querySelectorAll('.crop-cat-btn');
+    catButtons.forEach(btn => {
+      const isMatch = btn.getAttribute('data-crop-cat') === activePrescriptionCat;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    const filteredCrops = (activePrescriptionCat === 'all')
+      ? allCrops
+      : allCrops.filter(c => c.cropCategory === activePrescriptionCat);
+
+    const visibleCrops = filteredCrops.length > 0 ? filteredCrops : allCrops;
+    let activeCrop = visibleCrops.find(c => c.id === activePrescriptionCropId);
+    if (!activeCrop) {
+      activeCrop = visibleCrops[0];
+      activePrescriptionCropId = activeCrop.id;
+    }
+
+    // Tier 1: Crop Selector Pills
+    cropSelectorGrid.innerHTML = visibleCrops.map(crop => {
+      const isActive = crop.id === activeCrop.id;
+      return `
+        <button type="button" class="crop-pill-btn ${isActive ? 'active' : ''}" data-crop-id="${crop.id}" aria-pressed="${isActive ? 'true' : 'false'}">
+          <span aria-hidden="true">${crop.icon || '🌱'}</span>
+          <span>${crop.cropName[lang] || crop.cropName.en}</span>
+        </button>
+      `;
+    }).join('');
+
+    // Tier 2: 6-Card Prescription Matrix
+    cropPrescriptionMatrix.classList.remove('fade-slide-up');
+    void cropPrescriptionMatrix.offsetWidth;
+    cropPrescriptionMatrix.classList.add('fade-slide-up');
+    cropPrescriptionMatrix.innerHTML = `
+      <div class="crop-metric-box highlight-green">
+        <span class="cmb-label" data-i18n="crop_lbl_rec">${isHi ? 'अनुशंसित जैव-उर्वरक' : 'Recommended Bio-Fertilizer'}</span>
+        <div class="cmb-value">${activeCrop.recommendedFertilizer[lang] || activeCrop.recommendedFertilizer.en}</div>
+      </div>
+      <div class="crop-metric-box highlight-saffron">
+        <span class="cmb-label" data-i18n="crop_lbl_yield">${isHi ? 'अपेक्षित उपज एवं गुणवत्ता लाभ' : 'Expected Yield & Quality Boost'}</span>
+        <div class="cmb-value">${activeCrop.expectedYieldBoost[lang] || activeCrop.expectedYieldBoost.en}</div>
+      </div>
+      <div class="crop-metric-box">
+        <span class="cmb-label" data-i18n="crop_lbl_blend">${isHi ? 'आदर्श जैव-मिश्रण अनुपात' : 'Optimal Bio-Blend Composition'}</span>
+        <div class="cmb-value">${activeCrop.bioBlendComposition[lang] || activeCrop.bioBlendComposition.en}</div>
+      </div>
+      <div class="crop-metric-box">
+        <span class="cmb-label" data-i18n="crop_lbl_dosage">${isHi ? 'प्रति हेक्टेयर खुराक' : 'Dosage Per Hectare'}</span>
+        <div class="cmb-value">${activeCrop.dosagePerHectare[lang] || activeCrop.dosagePerHectare.en}</div>
+      </div>
+      <div class="crop-metric-box full-span">
+        <span class="cmb-label" data-i18n="crop_lbl_schemes">${isHi ? 'लागू सरकारी योजनाएं एवं सब्सिडी' : 'Applicable Government Subsidies'}</span>
+        <div class="cmb-value">${activeCrop.applicableSchemes[lang] || activeCrop.applicableSchemes.en}</div>
+      </div>
+      <div class="crop-metric-box full-span">
+        <span class="cmb-label" data-i18n="crop_lbl_tip">${isHi ? 'खेत एवं मृदा स्वास्थ्य सुझाव' : 'Field Soil Health Tip'}</span>
+        <div class="cmb-value">${activeCrop.soilHealthTip[lang] || activeCrop.soilHealthTip.en}</div>
+      </div>
+    `;
+
+    // Tier 3: Step-by-Step Bio-Fertilizer Preparation & Field Application Guide
+    const prep = activeCrop.preparationGuide || {};
+    const stepsList = Array.isArray(prep.makingSteps) ? prep.makingSteps : [];
+
+    cropPreparationGuide.classList.remove('fade-slide-up');
+    void cropPreparationGuide.offsetWidth;
+    cropPreparationGuide.classList.add('fade-slide-up');
+
+    const stepsHtml = stepsList.map((st, idx) => `
+      <div class="prep-step-card">
+        <div class="prep-step-badge" aria-hidden="true">${st.step || (idx + 1)}</div>
+        <div class="prep-step-body">
+          <h4 class="prep-step-title">${st.title?.[lang] || st.title?.en || ''}</h4>
+          <p class="prep-step-desc">${st.description?.[lang] || st.description?.en || ''}</p>
+        </div>
+      </div>
+    `).join('');
+
+    cropPreparationGuide.innerHTML = `
+      <div class="prep-guide-header">
+        <div>
+          <span class="prep-eyebrow" data-i18n="cph_prep_eyebrow">${isHi ? 'ऑन-फार्म निर्माण एवं प्रयोग SOP' : 'ON-FARM MAKING & FIELD SOP'}</span>
+          <h3 class="prep-guide-title">
+            <span>${activeCrop.icon || '🌱'}</span>
+            <span data-i18n="cph_prep_title">${isHi ? 'इस जैव-उर्वरक को कैसे तैयार करें और खेत में लगाएं (चरण-दर-चरण गाइड)' : 'How to Prepare & Apply This Bio-Fertilizer (Step-by-Step Guide)'}</span>
+          </h3>
+        </div>
+        <span class="prep-crop-pill">${activeCrop.cropName[lang] || activeCrop.cropName.en}</span>
+      </div>
+
+      <div class="prep-meta-grid">
+        <div class="prep-meta-card">
+          <span class="pm-card-label" data-i18n="cph_meta_raw">${isHi ? 'कच्चा कृषि अपशिष्ट एवं सामग्री' : 'Raw Waste Inputs'}</span>
+          <div class="pm-card-val">${prep.wasteRawMaterials?.[lang] || prep.wasteRawMaterials?.en || ''}</div>
+        </div>
+        <div class="prep-meta-card">
+          <span class="pm-card-label" data-i18n="cph_meta_time">${isHi ? 'तैयारी एवं क्योरिंग समय' : 'Preparation & Curing Time'}</span>
+          <div class="pm-card-val text-green">${prep.curingTimeline?.[lang] || prep.curingTimeline?.en || ''}</div>
+        </div>
+        <div class="prep-meta-card">
+          <span class="pm-card-label" data-i18n="cph_meta_window">${isHi ? 'सर्वोत्तम प्रयोग समय' : 'Best Application Window'}</span>
+          <div class="pm-card-val text-saffron">${prep.applicationSchedule?.[lang] || prep.applicationSchedule?.en || ''}</div>
+        </div>
+      </div>
+
+      <div class="prep-steps-timeline">
+        ${stepsHtml}
+      </div>
+    `;
+
+    translateDynamicContainer(cropHubSection);
+  }
+
+  // Single Event Delegation listener on #crop-prescription-hub for category & crop pills
+  cropHubSection?.addEventListener('click', (e) => {
+    const catBtn = e.target.closest('.crop-cat-btn');
+    if (catBtn) {
+      const cat = catBtn.getAttribute('data-crop-cat') || 'all';
+      activePrescriptionCat = cat;
+      renderCropPrescriptionHub();
+      return;
+    }
+
     const cropBtn = e.target.closest('.crop-pill-btn');
-    if (!cropBtn) return;
-    const cropId = cropBtn.getAttribute('data-crop-id');
-    if (cropId) {
-      activeHubCropId = cropId;
-      renderInfoHub();
+    if (cropBtn) {
+      const cropId = cropBtn.getAttribute('data-crop-id');
+      if (cropId) {
+        activePrescriptionCropId = cropId;
+        renderCropPrescriptionHub();
+      }
     }
   });
 
@@ -3652,6 +3762,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { selectRegionalState('PB', false); } catch (e) { console.warn('[Init] Regional state selection error:', e); }
   try { renderWasteAnalysis('rice-husk', false); } catch (e) { console.warn('[Init] Feedstock analysis rendering error:', e); }
   try { renderInfoHub(); } catch (e) { console.warn('[Init] Info Hub rendering error:', e); }
+  try { renderCropPrescriptionHub(); } catch (e) { console.warn('[Init] Crop Prescription Hub rendering error:', e); }
   try { renderTeamTicker(); } catch (e) { console.warn('[Init] Team ticker rendering error:', e); }
   try { initBackendConnectivity(); } catch (e) { console.warn('[Init] Backend health check error:', e); }
 
@@ -3922,7 +4033,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   try {
     const animContainers = document.querySelectorAll(
-      '#baseline-mapping .section-container, #formulation .section-container, #tealca-dashboard .section-container, #compliance .section-container, #info-hub .section-container'
+      '#baseline-mapping .section-container, #formulation .section-container, #tealca-dashboard .section-container, #compliance .section-container, #info-hub .section-container, #crop-prescription-hub .section-container'
     );
 
     animContainers.forEach(container => {
@@ -3974,6 +4085,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       return {
         selectedFeedstock: activeWasteId || 'rice-husk',
+        selectedCropPrescription: activePrescriptionCropId || 'paddy',
         userRole: activeHubRole === 'all' ? 'farmer' : activeHubRole,
         state: activeRegionalProfile?.name || activeRegionalProfile?.id || 'PB',
         activeRatios: { biochar, microbes, minerals },

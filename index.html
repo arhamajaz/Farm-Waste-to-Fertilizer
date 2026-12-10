@@ -120,6 +120,17 @@
               <span class="nav-text" data-i18n="nav_compliance">Risk &amp; Compliance</span>
             </a>
           </li>
+          <li role="none">
+            <a href="#crop-prescription-hub" class="nav-link" role="menuitem" data-section="crop-prescription-hub">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                  <path d="M12 22V8"></path>
+                  <path d="M5 12c0-4.4 3.6-8 7-8s7 3.6 7 8c0 3.5-3 6-7 6s-7-2.5-7-6z"></path>
+                </svg>
+              </span>
+              <span class="nav-text" data-i18n="nav_crop_guide">Crop Guide</span>
+            </a>
+          </li>
         </ul>
         <!-- Animated Active Indicator bar -->
         <div class="nav-indicator" id="nav-indicator" aria-hidden="true"></div>
@@ -223,6 +234,12 @@
           <a href="#compliance" class="mobile-nav-link" data-section="compliance">
             <span class="badge-dot green"></span>
             <span data-i18n="nav_compliance">Risk &amp; Compliance</span>
+          </a>
+        </li>
+        <li>
+          <a href="#crop-prescription-hub" class="mobile-nav-link" data-section="crop-prescription-hub">
+            <span class="badge-dot saffron"></span>
+            <span data-i18n="nav_crop_guide">Crop Guide</span>
           </a>
         </li>
       </ul>
@@ -1877,9 +1894,50 @@
           </div>
         </div>
 
-        <!-- Dynamic Cards / Crop Guide Grid -->
+        <!-- Dynamic Cards Grid -->
         <div class="info-hub-grid" id="info-hub-grid" aria-live="polite">
           <!-- Populated dynamically via renderInfoHub() in app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Dedicated Crop-to-Fertilizer Prescription & Preparation Hub (12 Crops) -->
+    <section class="content-section dashboard-section reveal-on-scroll" id="crop-prescription-hub">
+      <div class="section-container">
+        <div class="crop-hub-shell">
+          <!-- Tier 1: Header, Category Filter Pills & 12-Crop Selector Grid -->
+          <div class="section-header-block">
+            <div class="section-badge-pill">
+              <span class="badge-dot saffron" aria-hidden="true"></span>
+              <span data-i18n="cph_badge">12-Crop Agronomic Matrix &amp; Making SOP</span>
+            </div>
+            <h2 class="section-title" data-i18n="cph_title">Crop-to-Fertilizer Prescription &amp; Making Guide</h2>
+            <p class="section-description" data-i18n="cph_desc">
+              Select any major Indian crop to view its tailored organic-microbial blend, dosage schedule, government subsidy eligibility, and a practical 4-stage on-farm preparation SOP.
+            </p>
+          </div>
+
+          <div class="crop-cat-filter-bar" role="group" aria-label="Filter crops by category">
+            <button type="button" class="crop-cat-btn active" data-crop-cat="all" aria-pressed="true" data-i18n="cph_cat_all">All 12 Crops</button>
+            <button type="button" class="crop-cat-btn" data-crop-cat="cereals" aria-pressed="false" data-i18n="cph_cat_cereals">Cereals</button>
+            <button type="button" class="crop-cat-btn" data-crop-cat="cash" aria-pressed="false" data-i18n="cph_cat_cash">Cash Crops</button>
+            <button type="button" class="crop-cat-btn" data-crop-cat="oilseeds_pulses" aria-pressed="false" data-i18n="cph_cat_oilseeds">Oilseeds &amp; Pulses</button>
+            <button type="button" class="crop-cat-btn" data-crop-cat="horticulture" aria-pressed="false" data-i18n="cph_cat_horticulture">Horticulture &amp; Spices</button>
+          </div>
+
+          <div class="crop-selector-pills" id="crop-selector-grid" role="group" aria-label="12-Crop Selector" aria-live="polite">
+            <!-- Populated dynamically via renderCropPrescriptionHub() in app.js -->
+          </div>
+
+          <!-- Tier 2: 6-Card Prescription Matrix -->
+          <div class="crop-detail-card" id="crop-prescription-matrix" aria-live="polite">
+            <!-- Populated dynamically via renderCropPrescriptionHub() in app.js -->
+          </div>
+
+          <!-- Tier 3: Step-by-Step Bio-Fertilizer Preparation & Field Application Guide -->
+          <div class="prep-guide-panel" id="crop-preparation-guide" aria-live="polite">
+            <!-- Populated dynamically via renderCropPrescriptionHub() in app.js -->
+          </div>
         </div>
       </div>
     </section>

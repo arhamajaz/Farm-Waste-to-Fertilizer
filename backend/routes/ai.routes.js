@@ -29,6 +29,7 @@ function checkRateLimit(req, res, next) {
 function buildSystemInstruction(language, dashboardContext = {}) {
   const safeCtx = {
     selectedFeedstock: dashboardContext.selectedFeedstock || 'rice-husk',
+    selectedCropPrescription: dashboardContext.selectedCropPrescription || 'paddy',
     userRole: dashboardContext.userRole || 'farmer',
     state: dashboardContext.state || 'PB (Punjab)',
     activeRatios: dashboardContext.activeRatios || { biochar: 45, microbes: 20, minerals: 35 },
@@ -39,6 +40,7 @@ function buildSystemInstruction(language, dashboardContext = {}) {
 
 LIVE DASHBOARD CONTEXT:
 - Selected Agricultural Waste / Feedstock: ${safeCtx.selectedFeedstock}
+- Active Crop Prescription Focus: ${safeCtx.selectedCropPrescription}
 - User Role: ${safeCtx.userRole}
 - Selected Indian State/Region: ${safeCtx.state}
 - Active Formulation Blend Ratios: Biochar ${safeCtx.activeRatios.biochar}%, Microbes ${safeCtx.activeRatios.microbes}%, Minerals ${safeCtx.activeRatios.minerals}%
