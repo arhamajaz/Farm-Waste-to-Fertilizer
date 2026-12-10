@@ -1650,14 +1650,53 @@ button {
   flex-shrink: 0;
 }
 
-/* Action Forwarding Link */
+/* Action Forwarding Link & SOP Playbook Action */
 .ap-footer-action {
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.ap-action-btns {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+}
+
+.btn-playbook-sop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 2px solid var(--text-primary);
+  box-shadow: 3px 3px 0px var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 9px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.btn-playbook-sop:hover,
+.btn-playbook-sop:focus-visible {
+  background-color: var(--green-light);
+  border-color: var(--green-hover);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--text-primary);
+  outline: none;
+}
+
+.btn-playbook-sop:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--text-primary);
 }
 
 .ap-agronomic-note {
@@ -5235,157 +5274,584 @@ button {
 }
 
 /* =========================================================================
-   Section 5: Official Government Resources & Schemes Module
+   Section 5: Helpful Information, Policy, Loans & Crop Guide Hub
    ========================================================================= */
-.gov-resources-section {
+.info-hub-section {
   background-color: var(--bg-subtle-tint);
   border-top: 1.5px solid var(--border-subtle);
   position: relative;
   z-index: 1;
 }
 
-.gov-resources-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  margin-top: 36px;
-}
-
-.gov-resource-card {
+/* Neobrutalist Control Bar */
+.info-hub-controls {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-medium);
-  border-bottom: 3.5px solid var(--border-medium);
+  border: 2px solid var(--text-primary);
+  box-shadow: 5px 5px 0px var(--text-primary);
   border-radius: var(--radius-lg);
-  padding: 24px;
-  text-decoration: none;
-  color: inherit;
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-normal);
-  position: relative;
-  overflow: hidden;
+  padding: 18px 22px;
+  margin-top: 28px;
+  margin-bottom: 32px;
 }
 
-.gov-resource-card:hover,
-.gov-resource-card:focus-visible {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md), 0 8px 24px -4px rgba(234, 88, 12, 0.15);
-  border-bottom-color: var(--saffron-primary);
+.ihc-select-group,
+.ihc-role-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ihc-role-group.is-hidden {
+  display: none;
+}
+
+.ihc-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
+.ihc-select-wrap {
+  position: relative;
+}
+
+.ihc-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 10px 38px 10px 14px;
+  font-family: var(--font-family-base);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 260px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231F2937' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ihc-select:hover,
+.ihc-select:focus-visible {
+  border-color: var(--saffron-primary);
+  box-shadow: 0 0 0 3px var(--saffron-light);
   outline: none;
 }
 
-.gov-resource-card:focus-visible {
-  outline: 2px solid var(--saffron-primary);
-  outline-offset: 3px;
+/* Role Switcher Pill Toggle */
+.role-pill-toggle {
+  display: inline-flex;
+  background-color: var(--bg-primary);
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  gap: 4px;
 }
 
-.grc-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.grc-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--green-hover);
-  background-color: var(--green-light);
-  border: 1px solid var(--green-border);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.grc-ext-icon {
+.role-pill-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  transition: color var(--transition-fast), transform var(--transition-fast);
-  flex-shrink: 0;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-family-base);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
-.gov-resource-card:hover .grc-ext-icon {
-  color: var(--saffron-primary);
-  transform: translate(2px, -2px);
+.role-pill-btn:hover {
+  color: var(--text-primary);
+  background-color: var(--border-subtle);
 }
 
-.grc-icon-badge {
-  font-size: 2rem;
-  line-height: 1;
-  margin-bottom: 14px;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--bg-surface-tint);
-  border: 1px solid var(--green-border);
-  border-radius: var(--radius-md);
+.role-pill-btn.active {
+  background-color: var(--green-primary);
+  color: var(--text-white);
   box-shadow: var(--shadow-xs);
 }
 
-.grc-title {
-  font-family: var(--font-family-title);
-  font-size: 1.15rem;
+.role-pill-btn[data-role="landowner"].active {
+  background-color: var(--saffron-primary);
+}
+
+/* Info Hub Dynamic Grid */
+.info-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.info-hub-grid.is-crop-mode {
+  display: block;
+}
+
+.ih-policy-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--text-primary);
+  border-bottom: 4px solid var(--text-primary);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: 4px 4px 0px var(--text-primary);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-bottom-color var(--transition-normal);
+}
+
+.ih-policy-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 6px 8px 0px var(--text-primary);
+  border-bottom-color: var(--saffron-primary);
+}
+
+.ihc-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.ihc-cat-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+}
+
+.ihc-cat-tag.cat-loans {
+  color: var(--saffron-hover);
+  background-color: var(--saffron-light);
+}
+
+.ihc-cat-tag.cat-schemes {
+  color: var(--green-hover);
+  background-color: var(--green-light);
+}
+
+.ihc-cat-tag.cat-initiatives {
+  color: var(--chakra-blue);
+  background-color: var(--chakra-light);
+}
+
+.ihc-audience-tag {
+  font-size: 0.72rem;
   font-weight: 700;
+  color: var(--text-secondary);
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-medium);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.ihc-benefit-pill {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--green-hover);
+  background-color: var(--bg-surface-tint);
+  border: 1.5px solid var(--green-primary);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.ihc-card-title {
+  font-family: var(--font-family-title);
+  font-size: 1.12rem;
+  font-weight: 800;
   color: var(--text-primary);
   line-height: 1.35;
   margin: 0 0 10px 0;
-  transition: color var(--transition-fast);
 }
 
-.gov-resource-card:hover .grc-title {
-  color: var(--saffron-hover);
-}
-
-.grc-desc {
+.ihc-card-summary {
   font-size: 0.88rem;
   color: var(--text-secondary);
-  line-height: 1.5;
-  margin: 0 0 20px 0;
+  line-height: 1.55;
+  margin: 0 0 14px 0;
   flex-grow: 1;
 }
 
-.grc-footer {
+.ihc-eligibility-box {
+  background-color: var(--bg-primary);
+  border-left: 3px solid var(--green-primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.ihc-eligibility-box strong {
+  color: var(--text-primary);
+}
+
+.ihc-portal-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 14px;
-  border-top: 1px dashed var(--border-subtle);
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--border-medium);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--saffron-primary);
+  transition: color var(--transition-fast);
   margin-top: auto;
 }
 
-.grc-link-text {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--saffron-primary);
-  letter-spacing: 0.02em;
-  transition: color var(--transition-fast);
-}
-
-.gov-resource-card:hover .grc-link-text {
+.ihc-portal-link:hover,
+.ihc-portal-link:focus-visible {
   color: var(--saffron-hover);
+  outline: none;
 }
 
-.grc-arrow {
-  font-size: 1.1rem;
-  font-weight: bold;
-  color: var(--saffron-primary);
+.ihc-portal-link .ihc-portal-arrow {
   transition: transform var(--transition-fast);
-  display: inline-block;
 }
 
-.gov-resource-card:hover .grc-arrow {
-  transform: translateX(5px);
+.ihc-portal-link:hover .ihc-portal-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* Crop-to-Fertilizer Interactive Guide */
+.crop-guide-wrapper {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--text-primary);
+  box-shadow: 6px 6px 0px var(--text-primary);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+}
+
+.crop-selector-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.crop-selector-title {
+  font-family: var(--font-family-title);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.crop-selector-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1.5px dashed var(--border-medium);
+}
+
+.crop-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px var(--text-primary);
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.crop-pill-btn:hover {
+  background-color: var(--saffron-light);
+  transform: translateY(-2px);
+}
+
+.crop-pill-btn.active {
+  background-color: var(--green-primary);
+  color: var(--text-white);
+  box-shadow: 3px 3px 0px var(--text-primary);
+}
+
+.crop-detail-card {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.crop-metric-box {
+  background-color: var(--bg-primary);
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.crop-metric-box.highlight-green {
+  background-color: var(--bg-surface-tint);
+  border-color: var(--green-primary);
+}
+
+.crop-metric-box.highlight-saffron {
+  background-color: var(--bg-surface-amber);
+  border-color: var(--saffron-primary);
+}
+
+.crop-metric-box.full-span {
+  grid-column: 1 / -1;
+}
+
+.cmb-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.cmb-value {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* =========================================================================
+   Step-by-Step Conversion Playbook (SOP) Modal
+   ========================================================================= */
+.playbook-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(31, 41, 55, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 10000;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.playbook-modal-overlay.active {
+  display: flex;
+}
+
+.playbook-modal-card {
+  position: relative;
+  background-color: var(--bg-primary);
+  border: 2.5px solid var(--text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: 8px 8px 0px var(--text-primary);
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: authModalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.playbook-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 26px 18px;
+  background-color: var(--bg-surface);
+  border-bottom: 2px solid var(--text-primary);
+}
+
+.pm-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--saffron-hover);
+  background-color: var(--saffron-light);
+  border: 1px solid var(--saffron-border);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+}
+
+.pm-title {
+  font-family: var(--font-family-title);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.playbook-modal-close {
+  background: var(--bg-primary);
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-sm);
+  font-size: 1.5rem;
+  line-height: 1;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.playbook-modal-close:hover {
+  background-color: var(--saffron-light);
+  color: var(--saffron-hover);
+}
+
+.playbook-modal-body {
+  padding: 22px 26px 26px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pm-overview-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.pm-meta-box {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.pm-meta-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.pm-meta-value {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--green-hover);
+}
+
+.pm-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pm-step-card {
+  display: flex;
+  gap: 14px;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-medium);
+  border-left: 4px solid var(--green-primary);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.pm-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--green-primary);
+  color: var(--text-white);
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pm-step-title {
+  font-family: var(--font-family-title);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 4px 0;
+}
+
+.pm-step-desc {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.pm-equipment-section h4 {
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  margin: 0 0 10px 0;
+}
+
+.pm-equipment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.pm-equipment-chip {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pm-safety-box {
+  background-color: #FEF2F2;
+  border: 2px solid #DC2626;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  color: #7F1D1D;
+  line-height: 1.5;
 }
 
 /* =========================================================================
@@ -5442,7 +5908,7 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .gov-resources-grid {
+  .info-hub-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 20px;
   }
@@ -5523,6 +5989,21 @@ button {
   .rtc-steps-grid {
     grid-template-columns: 1fr;
   }
+
+  .info-hub-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ihc-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .crop-detail-card,
+  .pm-overview-strip {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Breakpoint: Small Mobile (540px) */
@@ -5531,9 +6012,19 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .gov-resources-grid {
+  .info-hub-grid {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+
+  .role-pill-toggle {
+    flex-direction: column;
+    border-radius: var(--radius-md);
+    width: 100%;
+  }
+
+  .role-pill-btn {
+    justify-content: center;
   }
 }
 

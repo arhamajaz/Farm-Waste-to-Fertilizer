@@ -181,6 +181,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeRegionalProfile = null;
   let activeWasteId = null;
   let activeFeedstockType = 'paddy';
+  let activeHubCategory = 'all';
+  let activeHubRole = 'all';
+  let activeHubCropId = 'paddy';
+  let activePlaybookWasteId = null;
 
   /**
    * Translates all child elements in a dynamically injected container
@@ -319,6 +323,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {
         console.warn('[i18n] Error updating FCO checklist:', e);
+      }
+
+      try {
+        if (typeof renderInfoHub === 'function') {
+          renderInfoHub();
+        }
+      } catch (e) {
+        console.warn('[i18n] Error updating info hub:', e);
+      }
+
+      try {
+        const playbookModalEl = document.getElementById('playbook-modal');
+        if (playbookModalEl && playbookModalEl.classList.contains('active') && activePlaybookWasteId && typeof renderPlaybookModalContent === 'function') {
+          renderPlaybookModalContent(activePlaybookWasteId);
+        }
+      } catch (e) {
+        console.warn('[i18n] Error updating playbook modal:', e);
       }
     }
 
@@ -932,12 +953,21 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ap-agronomic-note">
             <strong data-i18n="ap_agronomic_rec">Agronomic Integration Recommendation:</strong> ${agronomicRecommendation}
           </div>
-          <a href="#formulation" class="btn btn-sm btn-saffron btn-action-forward" id="btn-forward-formulation" style="flex-shrink: 0;">
-            <span data-i18n="ap_btn_proceed">Proceed to Formulation Engine</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
-          </a>
+          <div class="ap-action-btns">
+            <button type="button" class="btn-playbook-sop" id="btn-open-playbook">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+              <span data-i18n="btn_open_playbook">View Step-by-Step Conversion Guide (SOP)</span>
+            </button>
+            <a href="#formulation" class="btn btn-sm btn-saffron btn-action-forward" id="btn-forward-formulation" style="flex-shrink: 0;">
+              <span data-i18n="ap_btn_proceed">Proceed to Formulation Engine</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+          </div>
         </div>
       </div>
     `;
@@ -950,8 +980,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Event Delegation for Formulation Forwarding on persistent analysisDynamicContent container
+  // Event Delegation for Formulation Forwarding & SOP Playbook Modal on persistent analysisDynamicContent container
   analysisDynamicContent?.addEventListener('click', (e) => {
+    const playbookBtn = e.target.closest('#btn-open-playbook');
+    if (playbookBtn) {
+      e.preventDefault();
+      if (typeof openPlaybookModal === 'function') {
+        openPlaybookModal(activeWasteId || 'rice-husk');
+      }
+      return;
+    }
+
     const forwardBtn = e.target.closest('#btn-forward-formulation');
     if (forwardBtn) {
       e.preventDefault();
@@ -3013,6 +3052,261 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // =========================================================================
+  // 9B. Helpful Information & Policy Hub + Conversion Playbook (SOP) Modal
+  // =========================================================================
+  const infoCategorySelect = document.getElementById('info-category-select');
+  const hubRoleGroup = document.getElementById('hub-role-group');
+  const rolePillToggle = document.getElementById('role-pill-toggle');
+  const infoHubGrid = document.getElementById('info-hub-grid');
+
+  function renderInfoHub() {
+    if (!infoHubGrid) return;
+    const kb = window.KrishiKnowledgeBase;
+    if (!kb) return;
+
+    const lang = (currentLang === 'hi') ? 'hi' : 'en';
+    const isHi = (lang === 'hi');
+
+    if (hubRoleGroup) {
+      hubRoleGroup.classList.toggle('is-hidden', activeHubCategory === 'crops');
+    }
+
+    if (activeHubCategory === 'crops') {
+      infoHubGrid.classList.add('is-crop-mode');
+      const crops = kb.cropFertilizerGuide || [];
+      const activeCrop = crops.find(c => c.id === activeHubCropId) || crops[0];
+      if (!activeCrop) return;
+      activeHubCropId = activeCrop.id;
+
+      const pillsHtml = crops.map(crop => {
+        const isActive = crop.id === activeCrop.id;
+        return `
+          <button type="button" class="crop-pill-btn ${isActive ? 'active' : ''}" data-crop-id="${crop.id}" aria-pressed="${isActive ? 'true' : 'false'}">
+            <span aria-hidden="true">${crop.icon || '🌱'}</span>
+            <span>${crop.cropName[lang] || crop.cropName.en}</span>
+          </button>
+        `;
+      }).join('');
+
+      infoHubGrid.innerHTML = `
+        <div class="crop-guide-wrapper">
+          <div class="crop-selector-header">
+            <h3 class="crop-selector-title" data-i18n="crop_selector_title">${isHi ? 'सटीक जैव-उर्वरक अनुशंसा के लिए अपनी फसल चुनें' : 'Select Your Crop for Custom Bio-Fertilizer Prescription'}</h3>
+          </div>
+          <div class="crop-selector-pills" role="group" aria-label="Crop Selector">
+            ${pillsHtml}
+          </div>
+          <div class="crop-detail-card">
+            <div class="crop-metric-box highlight-green">
+              <span class="cmb-label" data-i18n="crop_lbl_rec">${isHi ? 'अनुशंसित जैव-उर्वरक' : 'Recommended Bio-Fertilizer'}</span>
+              <div class="cmb-value">${activeCrop.recommendedFertilizer[lang] || activeCrop.recommendedFertilizer.en}</div>
+            </div>
+            <div class="crop-metric-box highlight-saffron">
+              <span class="cmb-label" data-i18n="crop_lbl_yield">${isHi ? 'अपेक्षित उपज एवं गुणवत्ता लाभ' : 'Expected Yield & Quality Boost'}</span>
+              <div class="cmb-value">${activeCrop.expectedYieldBoost[lang] || activeCrop.expectedYieldBoost.en}</div>
+            </div>
+            <div class="crop-metric-box">
+              <span class="cmb-label" data-i18n="crop_lbl_blend">${isHi ? 'आदर्श जैव-मिश्रण अनुपात' : 'Optimal Bio-Blend Composition'}</span>
+              <div class="cmb-value">${activeCrop.bioBlendComposition[lang] || activeCrop.bioBlendComposition.en}</div>
+            </div>
+            <div class="crop-metric-box">
+              <span class="cmb-label" data-i18n="crop_lbl_dosage">${isHi ? 'प्रति हेक्टेयर खुराक' : 'Dosage Per Hectare'}</span>
+              <div class="cmb-value">${activeCrop.dosagePerHectare[lang] || activeCrop.dosagePerHectare.en}</div>
+            </div>
+            <div class="crop-metric-box full-span">
+              <span class="cmb-label" data-i18n="crop_lbl_schemes">${isHi ? 'लागू सरकारी योजनाएं एवं सब्सिडी' : 'Applicable Government Subsidies'}</span>
+              <div class="cmb-value">${activeCrop.applicableSchemes[lang] || activeCrop.applicableSchemes.en}</div>
+            </div>
+            <div class="crop-metric-box full-span">
+              <span class="cmb-label" data-i18n="crop_lbl_tip">${isHi ? 'खेत एवं मृदा स्वास्थ्य सुझाव' : 'Field Soil Health Tip'}</span>
+              <div class="cmb-value">${activeCrop.soilHealthTip[lang] || activeCrop.soilHealthTip.en}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      translateDynamicContainer(infoHubGrid);
+      return;
+    }
+
+    // Render Policy, Loan & Initiative Cards
+    infoHubGrid.classList.remove('is-crop-mode');
+    const allPolicies = kb.policiesAndLoans || [];
+
+    const filtered = allPolicies.filter(entry => {
+      const catMatch = (activeHubCategory === 'all') || (entry.category === activeHubCategory);
+      const roleMatch = (activeHubRole === 'all') || (entry.audience === 'both') || (entry.audience === activeHubRole);
+      return catMatch && roleMatch;
+    });
+
+    const catKeyMap = {
+      loans: 'hub_cat_loans',
+      schemes: 'hub_cat_schemes',
+      initiatives: 'hub_cat_initiatives'
+    };
+
+    const audKeyMap = {
+      farmer: 'hub_aud_farmer',
+      landowner: 'hub_aud_landowner',
+      both: 'hub_aud_both'
+    };
+
+    infoHubGrid.innerHTML = filtered.map(entry => {
+      const catClass = `cat-${entry.category}`;
+      const catKey = catKeyMap[entry.category] || 'hub_cat_schemes';
+      const audKey = audKeyMap[entry.audience] || 'hub_aud_both';
+      return `
+        <article class="ih-policy-card">
+          <div class="ihc-card-top">
+            <span class="ihc-cat-tag ${catClass}" data-i18n="${catKey}">${entry.category}</span>
+            <span class="ihc-audience-tag" data-i18n="${audKey}">${entry.audience}</span>
+          </div>
+          <div class="ihc-benefit-pill">${entry.benefitBadge[lang] || entry.benefitBadge.en}</div>
+          <h3 class="ihc-card-title">${entry.title[lang] || entry.title.en}</h3>
+          <p class="ihc-card-summary">${entry.summary[lang] || entry.summary.en}</p>
+          <div class="ihc-eligibility-box">
+            <strong data-i18n="hub_eligibility_label">${isHi ? 'पात्रता:' : 'Eligibility:'}</strong>
+            <span>${entry.eligibility[lang] || entry.eligibility.en}</span>
+          </div>
+          <a href="${entry.officialUrl}" target="_blank" rel="noopener noreferrer" class="ihc-portal-link" aria-label="${entry.title[lang] || entry.title.en} (${entry.officialPortalName})">
+            <span><span data-i18n="hub_visit_portal">${isHi ? 'आधिकारिक पोर्टल पर जाएं ↗' : 'Visit Official Portal ↗'}</span> <small style="color: var(--text-muted); font-weight: 600;">(${entry.officialPortalName})</small></span>
+            <span class="ihc-portal-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </article>
+      `;
+    }).join('');
+
+    translateDynamicContainer(infoHubGrid);
+  }
+
+  infoCategorySelect?.addEventListener('change', (e) => {
+    activeHubCategory = e.target.value || 'all';
+    renderInfoHub();
+  });
+
+  // Event Delegation for Role Switcher Pill Toggle
+  rolePillToggle?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.role-pill-btn');
+    if (!btn) return;
+    const selectedRole = btn.getAttribute('data-role');
+    // Toggle off if already selected, otherwise activate chosen role
+    activeHubRole = (activeHubRole === selectedRole) ? 'all' : selectedRole;
+
+    const allRoleBtns = rolePillToggle.querySelectorAll('.role-pill-btn');
+    allRoleBtns.forEach(b => {
+      const isMatch = b.getAttribute('data-role') === activeHubRole;
+      b.classList.toggle('active', isMatch);
+      b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    renderInfoHub();
+  });
+
+  // Event Delegation for Crop Selector Pills inside #info-hub-grid
+  infoHubGrid?.addEventListener('click', (e) => {
+    const cropBtn = e.target.closest('.crop-pill-btn');
+    if (!cropBtn) return;
+    const cropId = cropBtn.getAttribute('data-crop-id');
+    if (cropId) {
+      activeHubCropId = cropId;
+      renderInfoHub();
+    }
+  });
+
+  // Playbook (SOP) Modal Controls
+  const playbookModal = document.getElementById('playbook-modal');
+  const playbookModalTitle = document.getElementById('playbook-modal-title');
+  const playbookModalBody = document.getElementById('playbook-modal-body');
+  const btnClosePlaybookModal = document.getElementById('btn-close-playbook-modal');
+
+  function renderPlaybookModalContent(wasteId) {
+    const kb = window.KrishiKnowledgeBase;
+    if (!kb || !kb.conversionPlaybooks || !playbookModalBody) return;
+
+    const playbook = kb.conversionPlaybooks[wasteId] || kb.conversionPlaybooks['rice-husk'];
+    if (!playbook) return;
+
+    const lang = (currentLang === 'hi') ? 'hi' : 'en';
+    const isHi = (lang === 'hi');
+
+    if (playbookModalTitle) {
+      playbookModalTitle.textContent = playbook.feedstockTitle[lang] || playbook.feedstockTitle.en;
+    }
+
+    const stepsHtml = (playbook.steps || []).map((step, idx) => `
+      <div class="pm-step-card">
+        <div class="pm-step-num" aria-hidden="true">${step.stage || (idx + 1)}</div>
+        <div>
+          <h4 class="pm-step-title">${step.title[lang] || step.title.en}</h4>
+          <p class="pm-step-desc">${step.description[lang] || step.description.en}</p>
+        </div>
+      </div>
+    `).join('');
+
+    const equipList = playbook.equipmentRequired[lang] || playbook.equipmentRequired.en || [];
+    const equipHtml = equipList.map(eq => `<li class="pm-equipment-chip">🔧 ${eq}</li>`).join('');
+
+    playbookModalBody.innerHTML = `
+      <div class="pm-overview-strip">
+        <div class="pm-meta-box">
+          <span class="pm-meta-label" data-i18n="pm_method_label">${isHi ? 'रूपांतरण तकनीक' : 'Conversion Methodology'}</span>
+          <div class="pm-meta-value">${playbook.methodName[lang] || playbook.methodName.en}</div>
+        </div>
+        <div class="pm-meta-box">
+          <span class="pm-meta-label" data-i18n="pm_duration_label">${isHi ? 'कुल प्रसंस्करण समय' : 'Total Processing Timeline'}</span>
+          <div class="pm-meta-value">${playbook.durationDays[lang] || playbook.durationDays.en}</div>
+        </div>
+      </div>
+
+      <div class="pm-steps-list">
+        ${stepsHtml}
+      </div>
+
+      <div class="pm-equipment-section">
+        <h4 data-i18n="pm_equipment_label">${isHi ? 'आवश्यक मशीनरी एवं उपकरण' : 'Machinery & Equipment Required'}</h4>
+        <ul class="pm-equipment-list">
+          ${equipHtml}
+        </ul>
+      </div>
+
+      <div class="pm-safety-box" role="alert">
+        <strong data-i18n="pm_safety_label">${isHi ? 'सुरक्षा एवं परिचालन सावधानी' : 'Safety & Operational Precaution'}:</strong>
+        <span>${playbook.safetyWarning[lang] || playbook.safetyWarning.en}</span>
+      </div>
+    `;
+
+    translateDynamicContainer(playbookModalBody);
+  }
+
+  function openPlaybookModal(wasteId) {
+    if (!playbookModal) return;
+    activePlaybookWasteId = wasteId || activeWasteId || 'rice-husk';
+    renderPlaybookModalContent(activePlaybookWasteId);
+    playbookModal.classList.add('active');
+    playbookModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePlaybookModal() {
+    if (!playbookModal) return;
+    playbookModal.classList.remove('active');
+    playbookModal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  btnClosePlaybookModal?.addEventListener('click', closePlaybookModal);
+  playbookModal?.addEventListener('click', (e) => {
+    if (e.target === playbookModal) {
+      closePlaybookModal();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && playbookModal?.classList.contains('active')) {
+      closePlaybookModal();
+    }
+  });
+
   // Initial calculation and data rendering runs (wrapped defensively)
   try { calculateFormulation(); } catch (e) { console.warn('[Init] Formulation calculation error:', e); }
   try { calculateDashboard(); } catch (e) { console.warn('[Init] Dashboard calculation error:', e); }
@@ -3023,6 +3317,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { initLeafletMap(); } catch (e) { console.warn('Leaflet map error:', e); }
   try { selectRegionalState('PB', false); } catch (e) { console.warn('[Init] Regional state selection error:', e); }
   try { renderWasteAnalysis('rice-husk', false); } catch (e) { console.warn('[Init] Feedstock analysis rendering error:', e); }
+  try { renderInfoHub(); } catch (e) { console.warn('[Init] Info Hub rendering error:', e); }
 
   // Mark app as fully initialized so subsequent language toggles update all dynamic components
   isAppInitialized = true;
@@ -3314,7 +3609,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   try {
     const animContainers = document.querySelectorAll(
-      '#baseline-mapping .section-container, #formulation .section-container, #tealca-dashboard .section-container, #compliance .section-container, #gov-resources .section-container'
+      '#baseline-mapping .section-container, #formulation .section-container, #tealca-dashboard .section-container, #compliance .section-container, #info-hub .section-container'
     );
 
     animContainers.forEach(container => {

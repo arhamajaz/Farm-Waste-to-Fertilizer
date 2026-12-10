@@ -37,6 +37,9 @@
   <!-- KrishiUrja Platform Configuration Module -->
   <script src="config.js"></script>
 
+  <!-- Agronomic Decision, Policy, Subsidy & SOP Knowledge Base -->
+  <script src="schemesData.js"></script>
+
   <!-- Full-Stack API Client Engine (Phase 2 MERN Bridge) -->
   <script src="apiClient.js"></script>
 
@@ -1803,113 +1806,75 @@
       </div>
     </section>
 
-    <!-- Section 5: Official Government Resources & Schemes -->
-    <section class="content-section gov-resources-section" id="gov-resources">
+    <!-- Section 5: Helpful Information, Policy, Loans & Crop Guide Hub -->
+    <section class="content-section info-hub-section" id="info-hub">
       <div class="section-container">
         <!-- Section Header Block -->
         <div class="section-header-block">
           <div class="section-badge-pill">
-            <span class="badge-dot green"></span>
-            <span data-i18n="gov_badge">National Agricultural Portals &amp; Subsidies</span>
+            <span class="badge-dot green" aria-hidden="true"></span>
+            <span data-i18n="hub_badge">Agronomic Decision &amp; Policy Hub</span>
           </div>
-          <h2 class="section-title" data-i18n="gov_section_title">Official Government Initiatives</h2>
-          <p class="section-description" data-i18n="gov_section_desc">
-            Direct access to statutory schemes, soil testing cards, GOBARdhan bio-energy incentives, and central renewable energy policies.
+          <h2 class="section-title" data-i18n="hub_section_title">Helpful Information, Subsidies &amp; Crop Guide</h2>
+          <p class="section-description" data-i18n="hub_section_desc">
+            Explore central agricultural subsidies, NABARD/SMAM financing, and crop-specific bio-fertilizer application schedules tailored to your farm or enterprise.
           </p>
         </div>
 
-        <!-- Responsive CSS Grid containing 4 Neobrutalist Link Cards -->
-        <div class="gov-resources-grid">
-          
-          <!-- Card 1: Soil Health Card -->
-          <a href="https://soilhealth.dac.gov.in/" target="_blank" rel="noopener noreferrer" class="gov-resource-card" aria-label="Soil Health Card Scheme (opens in a new tab)">
-            <div class="grc-top">
-              <span class="grc-tag" data-i18n="gov_card1_tag">MoA&amp;FW • Soil Fertility</span>
-              <span class="grc-ext-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-              </span>
+        <!-- Neobrutalist Control Bar -->
+        <div class="info-hub-controls" role="region" aria-label="Information Hub Filters">
+          <div class="ihc-select-group">
+            <label for="info-category-select" class="ihc-label" data-i18n="hub_category_label">Topic / Category:</label>
+            <div class="ihc-select-wrap">
+              <select id="info-category-select" class="ihc-select">
+                <option value="all" data-i18n="hub_opt_all">All Helpful Info</option>
+                <option value="loans" data-i18n="hub_opt_loans">Loans &amp; Financing (NABARD / SMAM)</option>
+                <option value="schemes" data-i18n="hub_opt_schemes">Government Schemes &amp; Subsidies</option>
+                <option value="initiatives" data-i18n="hub_opt_initiatives">Official Initiatives</option>
+                <option value="crops" data-i18n="hub_opt_crops">Crop-to-Fertilizer Guide</option>
+              </select>
             </div>
-            <div class="grc-icon-badge" aria-hidden="true">🌱</div>
-            <h3 class="grc-title" data-i18n="gov_card1_title">Soil Health Card Scheme</h3>
-            <p class="grc-desc" data-i18n="gov_card1_desc">Test your soil nutrients and locate accredited labs.</p>
-            <div class="grc-footer">
-              <span class="grc-link-text" data-i18n="gov_visit_portal">Visit Official Portal</span>
-              <span class="grc-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-          </a>
+          </div>
 
-          <!-- Card 2: GOBARdhan Scheme -->
-          <a href="https://gobardhan.co.in/" target="_blank" rel="noopener noreferrer" class="gov-resource-card" aria-label="GOBARdhan Scheme (opens in a new tab)">
-            <div class="grc-top">
-              <span class="grc-tag" data-i18n="gov_card2_tag">Swachh Bharat • Bio-Waste</span>
-              <span class="grc-ext-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-              </span>
+          <div class="ihc-role-group" id="hub-role-group">
+            <span class="ihc-label" data-i18n="hub_role_label">Filter by Role:</span>
+            <div class="role-pill-toggle" id="role-pill-toggle" role="group" aria-label="Select your role">
+              <button type="button" class="role-pill-btn" data-role="farmer" aria-pressed="false">
+                <span aria-hidden="true">👨‍🌾</span>
+                <span data-i18n="hub_role_farmer">I am a Farmer</span>
+              </button>
+              <button type="button" class="role-pill-btn" data-role="landowner" aria-pressed="false">
+                <span aria-hidden="true">🏭</span>
+                <span data-i18n="hub_role_landowner">I am a Landowner or FPO</span>
+              </button>
             </div>
-            <div class="grc-icon-badge" aria-hidden="true">⚡</div>
-            <h3 class="grc-title" data-i18n="gov_card2_title">GOBARdhan Scheme</h3>
-            <p class="grc-desc" data-i18n="gov_card2_desc">Galvanizing Organic Bio-Agro Resources for wealth &amp; clean energy.</p>
-            <div class="grc-footer">
-              <span class="grc-link-text" data-i18n="gov_visit_portal">Visit Official Portal</span>
-              <span class="grc-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-          </a>
+          </div>
+        </div>
 
-          <!-- Card 3: MNRE (Biomass/Biogas) -->
-          <a href="https://mnre.gov.in/" target="_blank" rel="noopener noreferrer" class="gov-resource-card" aria-label="Ministry of New & Renewable Energy (opens in a new tab)">
-            <div class="grc-top">
-              <span class="grc-tag" data-i18n="gov_card3_tag">Central Ministry • Bioenergy</span>
-              <span class="grc-ext-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-              </span>
-            </div>
-            <div class="grc-icon-badge" aria-hidden="true">☀️</div>
-            <h3 class="grc-title" data-i18n="gov_card3_title">Ministry of New &amp; Renewable Energy</h3>
-            <p class="grc-desc" data-i18n="gov_card3_desc">Subsidies, policies, and financial assistance for bioenergy plants.</p>
-            <div class="grc-footer">
-              <span class="grc-link-text" data-i18n="gov_visit_portal">Visit Official Portal</span>
-              <span class="grc-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-          </a>
-
-          <!-- Card 4: SATAT Initiative -->
-          <a href="https://satat.co.in/" target="_blank" rel="noopener noreferrer" class="gov-resource-card" aria-label="SATAT Initiative (opens in a new tab)">
-            <div class="grc-top">
-              <span class="grc-tag" data-i18n="gov_card4_tag">MoPNG • CBG Infrastructure</span>
-              <span class="grc-ext-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-              </span>
-            </div>
-            <div class="grc-icon-badge" aria-hidden="true">🔄</div>
-            <h3 class="grc-title" data-i18n="gov_card4_title">SATAT Initiative</h3>
-            <p class="grc-desc" data-i18n="gov_card4_desc">Sustainable Alternative Towards Affordable Transportation via CBG.</p>
-            <div class="grc-footer">
-              <span class="grc-link-text" data-i18n="gov_visit_portal">Visit Official Portal</span>
-              <span class="grc-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-          </a>
-
+        <!-- Dynamic Cards / Crop Guide Grid -->
+        <div class="info-hub-grid" id="info-hub-grid" aria-live="polite">
+          <!-- Populated dynamically via renderInfoHub() in app.js -->
         </div>
       </div>
     </section>
 
   </main>
+
+  <!-- Step-by-Step Conversion Playbook (SOP) Modal -->
+  <div class="playbook-modal-overlay" id="playbook-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="playbook-modal-title">
+    <div class="playbook-modal-card">
+      <div class="playbook-modal-header">
+        <div class="pm-header-meta">
+          <span class="pm-eyebrow" data-i18n="pm_eyebrow">STANDARD OPERATING PROCEDURE (SOP)</span>
+          <h3 class="pm-title" id="playbook-modal-title" data-i18n="pm_default_title">Waste-to-Fertilizer Conversion Playbook</h3>
+        </div>
+        <button type="button" class="playbook-modal-close" id="btn-close-playbook-modal" aria-label="Close playbook modal">&times;</button>
+      </div>
+      <div class="playbook-modal-body" id="playbook-modal-body">
+        <!-- Populated dynamically via openPlaybookModal(wasteId) in app.js -->
+      </div>
+    </div>
+  </div>
 
   <!-- Clean, Minimalist Firebase Authentication Modal -->
   <div class="auth-modal-overlay" id="auth-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
