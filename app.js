@@ -19,15 +19,15 @@ const firebaseConfig = window.KrishiConfig?.API_KEYS?.FIREBASE || {
 };
 
 // =========================================================================
-// PROJECT TEAM CONTRIBUTORS (Drop in your 6 real team member names & roles below)
+// PROJECT TEAM CONTRIBUTORS
 // =========================================================================
 const TEAM_MEMBERS = [
-  { name: 'Member 1', role: 'Role / Contribution' },
-  { name: 'Member 2', role: 'Role / Contribution' },
-  { name: 'Member 3', role: 'Role / Contribution' },
-  { name: 'Member 4', role: 'Role / Contribution' },
-  { name: 'Member 5', role: 'Role / Contribution' },
-  { name: 'Member 6', role: 'Role / Contribution' }
+  { regNo: '24BCE10350', name: 'Aaryav Maheshwari' },
+  { regNo: '24BCE11091', name: 'Arham Ajaz' },
+  { regNo: '24BCE11509', name: 'Avish Jhawar' },
+  { regNo: '24BCE10983', name: 'Ishika' },
+  { regNo: '24BAI10055', name: 'Pari Goel' },
+  { regNo: '24BCY10258', name: 'Hrishikesh Singh' }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -3609,12 +3609,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  function renderTeamContributorsTicker() {
-    const trackEl = document.getElementById('team-marquee-track');
+  function renderTeamTicker() {
+    const trackEl = document.querySelector('.team-marquee-track');
     if (!trackEl || !Array.isArray(TEAM_MEMBERS) || TEAM_MEMBERS.length === 0) return;
 
     trackEl.innerHTML = '';
-    const doubledMembers = TEAM_MEMBERS.concat(TEAM_MEMBERS);
+    const doubledMembers = [...TEAM_MEMBERS, ...TEAM_MEMBERS];
 
     doubledMembers.forEach((member, idx) => {
       const item = document.createElement('div');
@@ -3630,12 +3630,12 @@ document.addEventListener('DOMContentLoaded', () => {
       nameSpan.className = 'tmc-name';
       nameSpan.textContent = member.name;
 
-      const roleSpan = document.createElement('span');
-      roleSpan.className = 'tmc-role';
-      roleSpan.textContent = member.role;
+      const regBadge = document.createElement('span');
+      regBadge.className = 'tmc-reg-badge';
+      regBadge.textContent = member.regNo;
 
       card.appendChild(nameSpan);
-      card.appendChild(roleSpan);
+      card.appendChild(regBadge);
       item.appendChild(card);
       trackEl.appendChild(item);
     });
@@ -3652,7 +3652,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { selectRegionalState('PB', false); } catch (e) { console.warn('[Init] Regional state selection error:', e); }
   try { renderWasteAnalysis('rice-husk', false); } catch (e) { console.warn('[Init] Feedstock analysis rendering error:', e); }
   try { renderInfoHub(); } catch (e) { console.warn('[Init] Info Hub rendering error:', e); }
-  try { renderTeamContributorsTicker(); } catch (e) { console.warn('[Init] Team ticker rendering error:', e); }
+  try { renderTeamTicker(); } catch (e) { console.warn('[Init] Team ticker rendering error:', e); }
   try { initBackendConnectivity(); } catch (e) { console.warn('[Init] Backend health check error:', e); }
 
   // Mark app as fully initialized so subsequent language toggles update all dynamic components
