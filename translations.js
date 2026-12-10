@@ -65,7 +65,7 @@ const translations = {
     "weather_cool": "Low temperature advisory: Microbial activity slowed; ensure application during sunny midday hours to facilitate soil warming.",
     "weather_rain": "Precipitation advisory: Delay application until soil surface dries to prevent nutrient runoff.",
 
-    // Soil Testing Labs (Google Maps)
+    // Soil Testing Labs (Leaflet & OpenStreetMap)
     "lab_map_tag": "Geospatial Agronomy & Lab Connectivity",
     "lab_map_title": "Nearest Soil Testing Labs & Bio-Hubs",
     "lab_map_desc": "Geolocated ICAR, KVK, and accredited soil testing centers for pre-application NPK & pH soil analysis.",
@@ -226,7 +226,8 @@ const translations = {
 
     // Footer
     "footer_tagline": "National Farm-Waste-to-Fertilizer Biorefinery Platform",
-    "footer_rural_badge": "Designed for rural accessibility & high-contrast outdoor visibility."
+    "footer_rural_badge": "Designed for rural accessibility & high-contrast outdoor visibility.",
+    "footer_project_team": "Project Team"
   },
 
   hi: {
@@ -288,7 +289,7 @@ const translations = {
     "weather_cool": "कम तापमान सलाह: सूक्ष्मजीव गतिविधि धीमी है; मिट्टी को गर्म रखने के लिए धूप वाले दोपहर के समय छिड़काव करें।",
     "weather_rain": "वर्षा चेतावनी: पोषक तत्वों के बहाव को रोकने के लिए मिट्टी की सतह सूखने तक छिड़काव टालें।",
 
-    // Soil Testing Labs (Google Maps)
+    // Soil Testing Labs (Leaflet & OpenStreetMap)
     "lab_map_tag": "भू-स्थानिक कृषि एवं प्रयोगशाला संपर्क",
     "lab_map_title": "निकटतम मृदा परीक्षण प्रयोगशालाएँ एवं बायो-हब",
     "lab_map_desc": "छिड़काव से पहले मिट्टी के एनपीके और पीएच विश्लेषण के लिए निकटतम आईसीएआर, केवीके और मान्यता प्राप्त मृदा परीक्षण केंद्र।",
@@ -449,7 +450,8 @@ const translations = {
 
     // Footer
     "footer_tagline": "राष्ट्रीय कृषि-अपशिष्ट से उर्वरक बायोरिफाइनरी मंच",
-    "footer_rural_badge": "ग्रामीण पहुंच और उच्च-कंट्रास्ट दृश्यता के लिए विशेष रूप से डिज़ाइन किया गया।"
+    "footer_rural_badge": "ग्रामीण पहुंच और उच्च-कंट्रास्ट दृश्यता के लिए विशेष रूप से डिज़ाइन किया गया।",
+    "footer_project_team": "परियोजना टीम"
   }
 };
 

@@ -18,6 +18,18 @@ const firebaseConfig = window.KrishiConfig?.API_KEYS?.FIREBASE || {
   appId: "1:123456789012:web:abcdef1234567890"
 };
 
+// =========================================================================
+// PROJECT TEAM CONTRIBUTORS (Drop in your 6 real team member names & roles below)
+// =========================================================================
+const TEAM_MEMBERS = [
+  { name: 'Member 1', role: 'Role / Contribution' },
+  { name: 'Member 2', role: 'Role / Contribution' },
+  { name: 'Member 3', role: 'Role / Contribution' },
+  { name: 'Member 4', role: 'Role / Contribution' },
+  { name: 'Member 5', role: 'Role / Contribution' },
+  { name: 'Member 6', role: 'Role / Contribution' }
+];
+
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
@@ -1041,9 +1053,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Initialize Default Feedstock Analysis: Rice Husk (without alert toast on load)
-  renderWasteAnalysis('rice-husk', false);
-
   // =========================================================================
   // 5. Module 01: Interactive Crop/Waste Regional Map of India Engine
   // =========================================================================
@@ -1570,9 +1579,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
-
-  // Initialize Default State: Punjab (PB)
-  selectRegionalState('PB', false);
 
   // =========================================================================
   // 5. Module 02: Product Formulation & Future Scope Tabs
@@ -2908,7 +2914,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================================================
-  // 8. Integrated Field Operations: OpenWeatherMap & Google Maps Soil Lab Connectivity
+  // 8. Integrated Field Operations: OpenWeatherMap & Leaflet/OSM Soil Lab Connectivity
   // =========================================================================
   let currentLat = 28.6139; // Default: Central Indo-Gangetic Plains (New Delhi / Ludhiana)
   let currentLon = 77.2090;
@@ -3603,6 +3609,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function renderTeamContributorsTicker() {
+    const trackEl = document.getElementById('team-marquee-track');
+    if (!trackEl || !Array.isArray(TEAM_MEMBERS) || TEAM_MEMBERS.length === 0) return;
+
+    trackEl.innerHTML = '';
+    const doubledMembers = TEAM_MEMBERS.concat(TEAM_MEMBERS);
+
+    doubledMembers.forEach((member, idx) => {
+      const item = document.createElement('div');
+      item.className = 'team-member-item';
+      if (idx >= TEAM_MEMBERS.length) {
+        item.setAttribute('aria-hidden', 'true');
+      }
+
+      const card = document.createElement('div');
+      card.className = 'team-member-card';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'tmc-name';
+      nameSpan.textContent = member.name;
+
+      const roleSpan = document.createElement('span');
+      roleSpan.className = 'tmc-role';
+      roleSpan.textContent = member.role;
+
+      card.appendChild(nameSpan);
+      card.appendChild(roleSpan);
+      item.appendChild(card);
+      trackEl.appendChild(item);
+    });
+  }
+
   // Initial calculation and data rendering runs (wrapped defensively)
   try { calculateFormulation(); } catch (e) { console.warn('[Init] Formulation calculation error:', e); }
   try { calculateDashboard(); } catch (e) { console.warn('[Init] Dashboard calculation error:', e); }
@@ -3614,6 +3652,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { selectRegionalState('PB', false); } catch (e) { console.warn('[Init] Regional state selection error:', e); }
   try { renderWasteAnalysis('rice-husk', false); } catch (e) { console.warn('[Init] Feedstock analysis rendering error:', e); }
   try { renderInfoHub(); } catch (e) { console.warn('[Init] Info Hub rendering error:', e); }
+  try { renderTeamContributorsTicker(); } catch (e) { console.warn('[Init] Team ticker rendering error:', e); }
   try { initBackendConnectivity(); } catch (e) { console.warn('[Init] Backend health check error:', e); }
 
   // Mark app as fully initialized so subsequent language toggles update all dynamic components
@@ -3936,7 +3975,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         selectedFeedstock: activeWasteId || 'rice-husk',
         userRole: activeHubRole === 'all' ? 'farmer' : activeHubRole,
-        state: activeRegionalProfile || 'PB',
+        state: activeRegionalProfile?.name || activeRegionalProfile?.id || 'PB',
         activeRatios: { biochar, microbes, minerals },
         fcoStatus
       };
