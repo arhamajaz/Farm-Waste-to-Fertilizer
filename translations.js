@@ -169,7 +169,14 @@ const translations = {
     "auth_modal_lead": "Access verified soil testing records, TEA feasibility dossiers, and satellite crop-waste monitoring.",
     "auth_btn_google": "Sign In with Google",
     "auth_trust_note": "End-to-end encrypted biometric & Aadhaar/KVK SSO compliant.",
-    "btn_save_formulation": "Save Formulation to Cloud (MongoDB)",
+    "btn_save_recipe": "Save Recipe to Cloud",
+    "saved_recipes_heading": "Saved Formulations",
+    "saved_recipes_empty": "No saved recipes yet. Adjust sliders above and click Save Recipe to Cloud.",
+    "btn_delete_recipe": "Delete",
+    "btn_save_fco_report": "Save Certificate to Account",
+    "status_local_mode": "Local Mode",
+    "status_cloud_synced": "Cloud Synced",
+    "status_api_ready": "API Ready (Local DB)",
 
     // Helpful Information, Policy, Loans & Crop Guide Hub
     "hub_badge": "Agronomic Decision & Policy Hub",
@@ -374,7 +381,14 @@ const translations = {
     "auth_modal_lead": "सत्यापित मृदा परीक्षण रिकॉर्ड, टीईए व्यवहार्यता डोजियर और उपग्रह फसल-अपशिष्ट निगरानी तक पहुंचें।",
     "auth_btn_google": "गूगल के साथ साइन इन करें",
     "auth_trust_note": "सुरक्षित बायोमेट्रिक एवं आधार/केवीके एसएसओ संगत।",
-    "btn_save_formulation": "फॉर्मूलेशन को क्लाउड (MongoDB) में सुरक्षित करें",
+    "btn_save_recipe": "रेसिपी क्लाउड में सहेजें",
+    "saved_recipes_heading": "सहेजे गए फॉर्मूलेशन",
+    "saved_recipes_empty": "अभी कोई रेसिपी सहेजी नहीं गई है। ऊपर स्लाइडर समायोजित करें और सहेजें।",
+    "btn_delete_recipe": "हटाएं",
+    "btn_save_fco_report": "खाते में प्रमाणपत्र सहेजें",
+    "status_local_mode": "लोकल मोड",
+    "status_cloud_synced": "क्लाउड सिंक्ड",
+    "status_api_ready": "एपीआई तैयार (लोकल DB)",
 
     // Helpful Information, Policy, Loans & Crop Guide Hub
     "hub_badge": "कृषि निर्णय एवं नीति केंद्र",

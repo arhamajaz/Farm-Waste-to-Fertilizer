@@ -1,112 +1,139 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
-const admin = require('firebase-admin');
-const { getAuth } = require('firebase-admin/auth');
+const { admin, isFirebaseReady } = require('../config/firebaseAdmin');
+const { verifyFirebaseToken } = require('../middleware/auth.middleware');
 const User = require('../models/User');
-
-// Initialize Firebase Admin SDK if not already initialized
-if (!admin.getApps().length) {
-  try {
-    if (
-      process.env.FIREBASE_PROJECT_ID &&
-      process.env.FIREBASE_PRIVATE_KEY &&
-      process.env.FIREBASE_PRIVATE_KEY !== 'your_private_key' &&
-      process.env.FIREBASE_CLIENT_EMAIL &&
-      process.env.FIREBASE_CLIENT_EMAIL !== 'your_client_email'
-    ) {
-      admin.initializeApp({
-        credential: admin.cert({
-          projectId: process.env.FIREBASE_PROJECT_ID,
-          clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-          privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
-        })
-      });
-      console.log('✅ [Firebase Admin] Initialized with Service Account');
-    } else {
-      admin.initializeApp({
-        projectId: process.env.FIREBASE_PROJECT_ID || 'krishiurja-biorefinery'
-      });
-      console.log('ℹ️ [Firebase Admin] Initialized with Project ID (Dev Mode)');
-    }
-  } catch (err) {
-    console.warn('⚠️ [Firebase Admin] Initialization warning:', err.message);
-  }
-}
-
-// Ensure admin.auth() interface is bound
-if (!admin.auth) {
-  admin.auth = () => getAuth();
-}
 
 /**
  * @route   POST /api/auth/verify-token
- * @desc    Verify Firebase JWT, find or create User in MongoDB, and return MongoDB user
- * @access  Public
+ * @desc    Verify Firebase JWT from header or body and upsert User in MongoDB
+ * @access  Public (requires valid Firebase ID token)
  */
 router.post('/verify-token', async (req, res) => {
   try {
-    const token = req.body.token || req.body.idToken;
+    const authHeader = req.headers.authorization || '';
+    const headerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    const token = headerToken || req.body?.token || req.body?.idToken;
 
     if (!token) {
-      return res.status(400).json({ error: 'Firebase JWT token is required' });
+      return res.status(400).json({
+        success: false,
+        message: 'Firebase ID token is required in Authorization header or request body.'
+      });
+    }
+
+    if (!isFirebaseReady || !admin) {
+      return res.status(503).json({
+        success: false,
+        message: 'Firebase Admin service is not configured on the server (placeholder credentials).'
+      });
     }
 
     let decoded;
     try {
       decoded = await admin.auth().verifyIdToken(token);
-    } catch (verifyError) {
-      // In development or local testing without live Google service credentials, allow mock/fallback
-      if (
-        token.startsWith('mock-dev-token') ||
-        process.env.NODE_ENV === 'development' ||
-        !process.env.FIREBASE_PRIVATE_KEY ||
-        process.env.FIREBASE_PRIVATE_KEY === 'your_private_key'
-      ) {
-        console.warn('⚠️ [Firebase Admin] Dev fallback decoded for local testing:', verifyError.message);
-        decoded = {
-          uid: req.body.uid || 'demo-farmer-uid-123',
-          name: req.body.name || req.body.displayName || 'Ramesh Kumar',
-          email: req.body.email || 'ramesh.farmer@kvk.in'
-        };
-      } else {
-        console.error('❌ [Firebase Admin] Token verification failed:', verifyError.message);
-        return res.status(401).json({ error: 'Invalid or expired Firebase token', details: verifyError.message });
+    } catch (verifyErr) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized: Invalid or expired Firebase ID token.',
+        error: verifyErr.message
+      });
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database unavailable: MongoDB is currently disconnected.'
+      });
+    }
+
+    const fullName = decoded.name || req.body?.fullName || 'Farmer Partner';
+    const email = (decoded.email || `${decoded.uid}@krishiurja.org`).toLowerCase();
+
+    const user = await User.findOneAndUpdate(
+      { firebaseUid: decoded.uid },
+      {
+        $set: {
+          email,
+          fullName
+        },
+        $setOnInsert: {
+          firebaseUid: decoded.uid,
+          role: 'farmer'
+        }
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      user
+    });
+  } catch (err) {
+    console.error('❌ [AuthRoutes] /verify-token failed:', err.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error verifying Firebase token.',
+      error: err.message
+    });
+  }
+});
+
+/**
+ * @route   PUT /api/auth/profile
+ * @desc    Update authenticated user's farmDetails and role
+ * @access  Protected (verifyFirebaseToken)
+ */
+router.put('/profile', verifyFirebaseToken, async (req, res) => {
+  try {
+    const { farmDetails, role } = req.body || {};
+    const updateFields = {};
+
+    if (farmDetails && typeof farmDetails === 'object') {
+      if (farmDetails.state !== undefined) {
+        updateFields['farmDetails.state'] = String(farmDetails.state).trim();
+      }
+      if (farmDetails.farmSizeHectares !== undefined) {
+        const size = Number(farmDetails.farmSizeHectares);
+        if (Number.isNaN(size) || size < 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'farmSizeHectares must be a non-negative number.'
+          });
+        }
+        updateFields['farmDetails.farmSizeHectares'] = size;
+      }
+      if (farmDetails.dominantCropResidue !== undefined) {
+        updateFields['farmDetails.dominantCropResidue'] = String(farmDetails.dominantCropResidue).trim();
       }
     }
 
-    // Guard against buffering timeouts if MongoDB is in offline/placeholder dev mode
-    if (mongoose.connection.readyState !== 1) {
-      console.warn('⚠️ [MongoDB] Database is not connected (readyState=' + mongoose.connection.readyState + '). Returning dev user record.');
-      return res.status(200).json({
-        _id: 'mock-user-id-' + decoded.uid,
-        firebaseUid: decoded.uid,
-        fullName: decoded.name || decoded.displayName || 'Farmer Partner',
-        email: decoded.email || `${decoded.uid}@krishiurja.org`,
-        role: 'farmer',
-        isDevMock: true
-      });
+    if (role !== undefined) {
+      updateFields.role = role;
     }
 
-    // Find or create the user in MongoDB User collection
-    let user = await User.findOne({ firebaseUid: decoded.uid });
+    const updatedUser = await User.findByIdAndUpdate(
+      req.dbUser._id,
+      { $set: updateFields },
+      { new: true, runValidators: true }
+    );
 
-    if (!user) {
-      user = await User.create({
-        firebaseUid: decoded.uid,
-        fullName: decoded.name || decoded.displayName || 'Farmer Partner',
-        email: decoded.email || `${decoded.uid}@krishiurja.org`,
-        role: 'farmer'
-      });
-      console.log(`✅ [MongoDB] Created new user record for UID: ${decoded.uid}`);
-    } else {
-      console.log(`ℹ️ [MongoDB] Found existing user record for UID: ${decoded.uid}`);
-    }
-
-    return res.status(200).json(user);
+    return res.status(200).json({
+      success: true,
+      user: updatedUser
+    });
   } catch (err) {
-    console.error('❌ [Auth Error] /verify-token failed:', err);
-    return res.status(500).json({ error: 'Internal server error verifying token', details: err.message });
+    console.error('❌ [AuthRoutes] PUT /profile failed:', err.message);
+    return res.status(400).json({
+      success: false,
+      message: 'Failed to update farm profile.',
+      error: err.message
+    });
   }
 });
 

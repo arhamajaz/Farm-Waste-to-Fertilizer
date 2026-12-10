@@ -5,19 +5,21 @@
  */
 const KrishiConfig = Object.freeze({
   ENV: 'development',
+  API_BASE_URL: 'http://localhost:5000/api',
 
   API_KEYS: {
     // OpenWeatherMap API Key (Replace with live key in production or use config.local.js)
     OPENWEATHER: 'YOUR_API_KEY_HERE',
 
     // Firebase Authentication SDK Configuration (Compat Version)
+    // Replace these placeholders with your Firebase Web App SDK credentials
     FIREBASE: {
       apiKey: "YOUR_FIREBASE_KEY",
-      authDomain: "krishiurja-biorefinery.firebaseapp.com",
-      projectId: "krishiurja-biorefinery",
-      storageBucket: "krishiurja-biorefinery.appspot.com",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef1234567890"
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_FIREBASE_APP_ID"
     }
   },
 

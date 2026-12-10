@@ -11,8 +11,21 @@ const reportsRoutes = require('./routes/reports.routes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Standard Middleware
-app.use(cors());
+// CORS Configuration: allow local dev origins (localhost:*, 127.0.0.1:*, and null for file:// previews)
+const allowedOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || origin === 'null' || allowedOriginPattern.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS policy blocked origin: ${origin}`));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -84,7 +97,7 @@ const connectDB = async () => {
   try {
     console.log('🔄 [MongoDB] Connecting to database cluster...');
     const conn = await mongoose.connect(mongoUri);
-    console.log(`✅ [MongoDB] Connected successfully: ${conn.connection.host}`);
+    console.log(`✅ [MongoDB] Connected to database: ${conn.connection.name || conn.connection.host}`);
   } catch (error) {
     console.error('❌ [MongoDB] Connection error:', error.message);
   }

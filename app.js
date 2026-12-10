@@ -185,6 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeHubRole = 'all';
   let activeHubCropId = 'paddy';
   let activePlaybookWasteId = null;
+  let backendStatusState = 'local'; // 'online' | 'api-ready' | 'local'
 
   /**
    * Translates all child elements in a dynamically injected container
@@ -340,6 +341,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {
         console.warn('[i18n] Error updating playbook modal:', e);
+      }
+
+      try {
+        if (typeof updateBackendStatusPill === 'function') {
+          updateBackendStatusPill(backendStatusState);
+        }
+        if (typeof loadSavedRecipes === 'function') {
+          loadSavedRecipes();
+        }
+      } catch (e) {
+        console.warn('[i18n] Error updating persistence UI:', e);
       }
     }
 
@@ -1710,47 +1722,203 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Save Formulation Recipe to Cloud (MongoDB) via ApiClient
-  const btnSaveFormulation = document.getElementById('btn-save-formulation');
-  btnSaveFormulation?.addEventListener('click', async () => {
-    const isHi = (currentLang === 'hi');
-    const biochar = parseInt(sliderBiochar?.value || 45, 10);
-    const microbes = parseInt(sliderMicrobes?.value || 25, 10);
-    const minerals = parseInt(sliderMinerals?.value || 30, 10);
+  // Cloud Persistence & Local Fallback: Saved Formulation Recipes
+  const LOCAL_RECIPES_KEY = 'krishiurja_saved_recipes';
+  const LOCAL_REPORTS_KEY = 'krishiurja_saved_fco_reports';
+  const btnSaveRecipe = document.getElementById('btn-save-recipe');
+  const savedRecipesList = document.getElementById('saved-recipes-list');
+  const savedRecipesCount = document.getElementById('saved-recipes-count');
 
-    const calculatedCarbon = ((biochar * 0.44) + (microbes * 0.12) + (minerals * 0.02)).toFixed(1);
-    const calculatedNpk = ((minerals * 0.18) + (microbes * 0.11) + (biochar * 0.03)).toFixed(1);
+  function getLocalSavedRecipes() {
+    try {
+      const raw = localStorage.getItem(LOCAL_RECIPES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function setLocalSavedRecipes(recipes) {
+    try {
+      localStorage.setItem(LOCAL_RECIPES_KEY, JSON.stringify(recipes));
+    } catch (e) {}
+  }
+
+  function renderSavedRecipesList(recipes) {
+    if (!savedRecipesList) return;
+    const isHi = (currentLang === 'hi');
+    const items = Array.isArray(recipes) ? recipes : [];
+
+    if (savedRecipesCount) {
+      savedRecipesCount.textContent = String(items.length);
+    }
+
+    if (items.length === 0) {
+      savedRecipesList.innerHTML = `
+        <div class="saved-recipes-empty" data-i18n="saved_recipes_empty">
+          ${isHi ? 'अभी कोई रेसिपी सहेजी नहीं गई है। ऊपर स्लाइडर समायोजित करें और सहेजें।' : 'No saved recipes yet. Adjust sliders above and click Save Recipe to Cloud.'}
+        </div>
+      `;
+      return;
+    }
+
+    savedRecipesList.innerHTML = items.map(recipe => {
+      const id = recipe._id || recipe.id || '';
+      const r = recipe.ratios || {};
+      const fcoLabel = recipe.fcoCompliant
+        ? (isHi ? '✓ FCO उत्तीर्ण' : '✓ FCO Grade')
+        : (isHi ? '⚠ मानक जांचें' : '⚠ Custom Blend');
+      const sourceTag = recipe.isLocalOnly ? (isHi ? 'लोकल' : 'Local') : (isHi ? 'क्लाउड' : 'Cloud');
+      const delLabel = isHi ? 'हटाएं' : 'Delete';
+
+      return `
+        <div class="saved-recipe-item" data-recipe-id="${id}">
+          <div class="sri-info">
+            <span class="sri-title">${recipe.title || 'Custom Bio-Fertilizer Blend'}</span>
+            <span class="sri-meta">
+              ${recipe.feedstockOrigin || 'rice-husk'} &bull;
+              B:${r.biochar ?? 45}% / M:${r.microbes ?? 20}% / Min:${r.minerals ?? 35}% &bull;
+              <strong>${fcoLabel}</strong> (${sourceTag})
+            </span>
+          </div>
+          <button type="button" class="btn-delete-recipe" data-delete-id="${id}" data-local="${recipe.isLocalOnly ? 'true' : 'false'}" aria-label="${delLabel} ${recipe.title || 'recipe'}">
+            ${delLabel}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadSavedRecipes() {
+    const client = window.KrishiApiClient;
+    if (client && window.currentDbUser && backendStatusState === 'online') {
+      const res = await client.getMyRecipes();
+      if (res.ok && res.data && Array.isArray(res.data.recipes)) {
+        renderSavedRecipesList(res.data.recipes);
+        return;
+      }
+    }
+
+    if (client && backendStatusState !== 'local') {
+      const pubRes = await client.getPublicRecipes();
+      if (pubRes.ok && pubRes.data && Array.isArray(pubRes.data.recipes) && pubRes.data.recipes.length > 0) {
+        renderSavedRecipesList(pubRes.data.recipes);
+        return;
+      }
+    }
+
+    // Graceful Local Mode fallback
+    renderSavedRecipesList(getLocalSavedRecipes());
+  }
+
+  btnSaveRecipe?.addEventListener('click', async () => {
+    const isHi = (currentLang === 'hi');
+    const isAuthenticated = Boolean(window.currentDbUser || window.currentUser);
+
+    // If backend is online and user is not signed in, prompt sign-in first
+    if (!isAuthenticated) {
+      showToast(isHi ? 'कृपया रेसिपी सहेजने के लिए पहले साइन इन करें।' : 'Please sign in first to save your formulation recipe.');
+      const authModalEl = document.getElementById('auth-modal');
+      if (authModalEl) {
+        authModalEl.classList.add('active');
+        authModalEl.setAttribute('aria-hidden', 'false');
+      }
+      return;
+    }
+
+    const rawBiochar = parseInt(sliderBiochar?.value || 45, 10);
+    const rawMicrobes = parseInt(sliderMicrobes?.value || 20, 10);
+    const rawMinerals = parseInt(sliderMinerals?.value || 35, 10);
+    const rawSum = rawBiochar + rawMicrobes + rawMinerals || 100;
+
+    // Normalize ratios proportionally so they strictly sum to 100% for MongoDB schema validation
+    const biochar = Math.round((rawBiochar / rawSum) * 100);
+    const microbes = Math.round((rawMicrobes / rawSum) * 100);
+    const minerals = Math.max(0, 100 - biochar - microbes);
+
+    const calculatedCarbon = ((rawBiochar * 0.44) + (rawMicrobes * 0.12) + (rawMinerals * 0.02)).toFixed(1);
+    const calculatedNpk = ((rawMinerals * 0.18) + (rawMicrobes * 0.11) + (rawBiochar * 0.03)).toFixed(1);
     const isFCO = (calculatedCarbon >= 14.0 && calculatedNpk >= 6.0);
 
+    const feedstockKey = activeWasteId || 'rice-husk';
     const recipeData = {
-      title: `${activeWasteId ? activeWasteId.replace(/-/g, ' ').toUpperCase() : 'PADDY STRAW'} Biochar Inoculant`,
-      feedstockOrigin: activeWasteId || 'rice-husk',
+      title: `${feedstockKey.replace(/-/g, ' ').toUpperCase()} Bio-Blend`,
+      feedstockOrigin: feedstockKey,
       ratios: { biochar, microbes, minerals },
       fcoCompliant: isFCO,
-      isPublic: true,
-      author: window.currentMongoUserId || undefined
+      isPublic: true
     };
 
-    const originalBtnContent = btnSaveFormulation.innerHTML;
-    btnSaveFormulation.disabled = true;
-    btnSaveFormulation.innerHTML = `
+    const originalBtnContent = btnSaveRecipe.innerHTML;
+    btnSaveRecipe.disabled = true;
+    btnSaveRecipe.innerHTML = `
       <span style="display: inline-block; width: 14px; height: 14px; border: 2px solid #FFFFFF; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 6px;"></span>
-      <span>${isHi ? 'डेटाबेस में सहेजा जा रहा है...' : 'Saving to Database...'}</span>
+      <span>${isHi ? 'सहेजा जा रहा है...' : 'Saving Recipe...'}</span>
     `;
 
     try {
-      if (window.ApiClient && typeof window.ApiClient.saveFormulation === 'function') {
-        const saved = await window.ApiClient.saveFormulation(recipeData);
-        showToast(isHi ? 'फॉर्मूलेशन सफलतापूर्वक MongoDB में सहेजा गया!' : 'Formulation successfully saved to MongoDB database!');
-      } else {
-        showToast(isHi ? 'एपीआई क्लाइंट अनुपलब्ध।' : 'API Client unavailable.');
+      const client = window.KrishiApiClient;
+      let savedInCloud = false;
+
+      if (client && typeof client.saveRecipe === 'function') {
+        const res = await client.saveRecipe(recipeData);
+        if (res.ok) {
+          savedInCloud = true;
+          showToast(isHi ? 'रेसिपी सफलतापूर्वक MongoDB क्लाउड में सहेजी गई!' : 'Recipe saved to Cloud (MongoDB) successfully!');
+        } else if (!res.offline && res.status === 401) {
+          showToast(isHi ? 'सत्र समाप्त हो गया, कृपया पुनः साइन इन करें।' : 'Session expired. Please sign in again.');
+        }
       }
+
+      if (!savedInCloud) {
+        const localRecipes = getLocalSavedRecipes();
+        localRecipes.unshift({
+          ...recipeData,
+          _id: `local-recipe-${Date.now()}`,
+          isLocalOnly: true,
+          createdAt: new Date().toISOString()
+        });
+        setLocalSavedRecipes(localRecipes);
+        showToast(isHi ? 'ऑफ़लाइन / लोकल मोड: रेसिपी डिवाइस पर सुरक्षित की गई!' : 'Local Mode: Recipe saved safely to device storage.');
+      }
+
+      await loadSavedRecipes();
     } catch (err) {
       console.warn('[Formulation] Save error:', err);
-      showToast(isHi ? 'फॉर्मूलेशन सहेजने में त्रुटि।' : 'Failed to save formulation to database.');
+      showToast(isHi ? 'रेसिपी सहेजने में त्रुटि।' : 'Unable to save recipe right now.');
     } finally {
-      btnSaveFormulation.disabled = false;
-      btnSaveFormulation.innerHTML = originalBtnContent;
+      btnSaveRecipe.disabled = false;
+      btnSaveRecipe.innerHTML = originalBtnContent;
+    }
+  });
+
+  // Event Delegation for Delete buttons inside #saved-recipes-list
+  savedRecipesList?.addEventListener('click', async (e) => {
+    const deleteBtn = e.target.closest('.btn-delete-recipe');
+    if (!deleteBtn) return;
+
+    const isHi = (currentLang === 'hi');
+    const recipeId = deleteBtn.getAttribute('data-delete-id');
+    const isLocal = deleteBtn.getAttribute('data-local') === 'true' || String(recipeId).startsWith('local-');
+    if (!recipeId) return;
+
+    if (isLocal) {
+      const updated = getLocalSavedRecipes().filter(r => (r._id || r.id) !== recipeId);
+      setLocalSavedRecipes(updated);
+      renderSavedRecipesList(updated);
+      showToast(isHi ? 'लोकल रेसिपी हटा दी गई।' : 'Saved recipe removed.');
+      return;
+    }
+
+    const client = window.KrishiApiClient;
+    if (client && typeof client.deleteRecipe === 'function') {
+      const res = await client.deleteRecipe(recipeId);
+      if (res.ok) {
+        showToast(isHi ? 'क्लाउड रेसिपी सफलतापूर्वक हटा दी गई।' : 'Recipe deleted from Cloud.');
+        await loadSavedRecipes();
+      } else {
+        showToast(isHi ? 'रेसिपी हटाने की अनुमति नहीं या त्रुटि।' : (res.error || 'Failed to delete recipe.'));
+      }
     }
   });
 
@@ -3307,6 +3475,128 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // =========================================================================
+  // 9C. Backend Health Status Pill & FCO Compliance Certificate Persistence
+  // =========================================================================
+  const backendStatusPill = document.getElementById('backend-status-pill');
+  const backendStatusText = document.getElementById('backend-status-text');
+
+  function updateBackendStatusPill(state) {
+    backendStatusState = state;
+    if (!backendStatusPill || !backendStatusText) return;
+    const isHi = (currentLang === 'hi');
+
+    backendStatusPill.classList.remove('status-online', 'status-local');
+    if (state === 'online') {
+      backendStatusPill.classList.add('status-online');
+      backendStatusText.setAttribute('data-i18n', 'status_cloud_synced');
+      backendStatusText.textContent = isHi ? 'क्लाउड सिंक्ड' : 'Cloud Synced';
+    } else if (state === 'api-ready') {
+      backendStatusPill.classList.add('status-online');
+      backendStatusText.setAttribute('data-i18n', 'status_api_ready');
+      backendStatusText.textContent = isHi ? 'एपीआई तैयार (लोकल DB)' : 'API Ready (Local DB)';
+    } else {
+      backendStatusPill.classList.add('status-local');
+      backendStatusText.setAttribute('data-i18n', 'status_local_mode');
+      backendStatusText.textContent = isHi ? 'लोकल मोड' : 'Local Mode';
+    }
+  }
+
+  async function initBackendConnectivity() {
+    try {
+      const client = window.KrishiApiClient;
+      if (!client || typeof client.checkHealth !== 'function') {
+        updateBackendStatusPill('local');
+        return;
+      }
+      const res = await client.checkHealth();
+      if (res.ok && res.data?.status === 'healthy') {
+        const dbConnected = res.data.database === 'connected';
+        updateBackendStatusPill(dbConnected ? 'online' : 'api-ready');
+      } else {
+        updateBackendStatusPill('local');
+      }
+    } catch (e) {
+      updateBackendStatusPill('local');
+    } finally {
+      await loadSavedRecipes();
+    }
+  }
+
+  const btnSaveFcoReport = document.getElementById('btn-save-fco-report');
+  const savedFcoBatchBadge = document.getElementById('saved-fco-batch-badge');
+
+  btnSaveFcoReport?.addEventListener('click', async () => {
+    const isHi = (currentLang === 'hi');
+    const isAuthenticated = Boolean(window.currentDbUser || window.currentUser);
+
+    if (!isAuthenticated) {
+      showToast(isHi ? 'प्रमाणपत्र सहेजने के लिए कृपया पहले साइन इन करें।' : 'Please sign in first to save your FCO certificate.');
+      const authModalEl = document.getElementById('auth-modal');
+      if (authModalEl) {
+        authModalEl.classList.add('active');
+        authModalEl.setAttribute('aria-hidden', 'false');
+      }
+      return;
+    }
+
+    const mappedMetrics = fcoComplianceMetrics.map(m => {
+      const parsedVal = parseFloat(m.actual);
+      const testedValue = Number.isNaN(parsedVal) ? 0 : parsedVal;
+      return {
+        parameter: m.name,
+        testedValue,
+        unit: m.actual.includes('%') ? '%' : (m.actual.includes('mg/kg') ? 'mg/kg' : 'unit'),
+        fcoStandard: m.standard,
+        status: m.status ? 'Compliant' : 'Warning'
+      };
+    });
+
+    const overallCompliance = fcoComplianceMetrics.every(m => m.status) ? 'Compliant' : 'Conditional';
+    const reportPayload = {
+      metrics: mappedMetrics,
+      overallCompliance
+    };
+
+    const originalHtml = btnSaveFcoReport.innerHTML;
+    btnSaveFcoReport.disabled = true;
+
+    try {
+      let generatedBatch = null;
+      const client = window.KrishiApiClient;
+      if (client && typeof client.saveFCOReport === 'function') {
+        const res = await client.saveFCOReport(reportPayload);
+        if (res.ok && res.data?.report?.batchNumber) {
+          generatedBatch = res.data.report.batchNumber;
+          showToast(isHi ? `FCO प्रमाणपत्र सहेजा गया! बैच: ${generatedBatch}` : `FCO Certificate saved to account! Batch: ${generatedBatch}`);
+        }
+      }
+
+      if (!generatedBatch) {
+        generatedBatch = `KU-LOCAL-${Date.now()}`;
+        try {
+          const existing = JSON.parse(localStorage.getItem(LOCAL_REPORTS_KEY) || '[]');
+          existing.unshift({ ...reportPayload, batchNumber: generatedBatch, createdAt: new Date().toISOString() });
+          localStorage.setItem(LOCAL_REPORTS_KEY, JSON.stringify(existing));
+        } catch (e) {}
+        showToast(isHi ? `लोकल मोड: प्रमाणपत्र सहेजा गया (${generatedBatch})` : `Local Mode: Certificate saved locally (${generatedBatch})`);
+      }
+
+      if (savedFcoBatchBadge) {
+        savedFcoBatchBadge.classList.remove('d-none');
+        savedFcoBatchBadge.textContent = isHi
+          ? `✓ सहेजा गया बैच नंबर: ${generatedBatch}`
+          : `✓ Saved Certificate Batch: ${generatedBatch}`;
+      }
+    } catch (err) {
+      console.warn('[FCOReport] Save error:', err);
+      showToast(isHi ? 'प्रमाणपत्र सहेजने में त्रुटि।' : 'Failed to save FCO compliance certificate.');
+    } finally {
+      btnSaveFcoReport.disabled = false;
+      btnSaveFcoReport.innerHTML = originalHtml;
+    }
+  });
+
   // Initial calculation and data rendering runs (wrapped defensively)
   try { calculateFormulation(); } catch (e) { console.warn('[Init] Formulation calculation error:', e); }
   try { calculateDashboard(); } catch (e) { console.warn('[Init] Dashboard calculation error:', e); }
@@ -3318,6 +3608,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { selectRegionalState('PB', false); } catch (e) { console.warn('[Init] Regional state selection error:', e); }
   try { renderWasteAnalysis('rice-husk', false); } catch (e) { console.warn('[Init] Feedstock analysis rendering error:', e); }
   try { renderInfoHub(); } catch (e) { console.warn('[Init] Info Hub rendering error:', e); }
+  try { initBackendConnectivity(); } catch (e) { console.warn('[Init] Backend health check error:', e); }
 
   // Mark app as fully initialized so subsequent language toggles update all dynamic components
   isAppInitialized = true;
@@ -3462,9 +3753,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
       } else {
         window.currentUser = null;
+        window.currentDbUser = null;
         window.currentMongoUserId = null;
-        if (window.ApiClient && typeof window.ApiClient.setToken === 'function') {
-          window.ApiClient.setToken(null);
+        if (window.KrishiApiClient && typeof window.KrishiApiClient.setToken === 'function') {
+          window.KrishiApiClient.setToken(null);
         }
 
         if (btnNavLogin) btnNavLogin.classList.remove('d-none');
@@ -3478,38 +3770,39 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    async function syncFirebaseUserWithBackend(firebaseUser) {
+      if (!firebaseUser) return null;
+      try {
+        const token = await firebaseUser.getIdToken();
+        if (window.KrishiApiClient && typeof window.KrishiApiClient.verifyAndSyncUser === 'function') {
+          const res = await window.KrishiApiClient.verifyAndSyncUser(token);
+          if (res.ok && res.data && res.data.user) {
+            window.currentDbUser = res.data.user;
+            window.currentUser = res.data.user;
+            window.currentMongoUserId = res.data.user._id || null;
+            return res.data.user;
+          }
+        }
+      } catch (apiErr) {
+        console.warn('[KrishiApiClient] Backend user sync skipped/offline:', apiErr.message);
+      }
+      window.currentUser = firebaseUser;
+      return firebaseUser;
+    }
+
     async function handleGoogleSignIn() {
       const isHi = (currentLang === 'hi');
       try {
         if (firebaseAuth && googleAuthProvider && firebaseConfig.apiKey !== 'YOUR_FIREBASE_KEY') {
           // Live Firebase signInWithPopup execution
           const result = await firebaseAuth.signInWithPopup(googleAuthProvider);
-          const user = result.user;
-
-          // Extract Firebase ID token and verify with backend ApiClient
-          try {
-            const token = await user.getIdToken();
-            if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
-              const mongoUser = await window.ApiClient.verifyUser(token);
-              window.currentUser = mongoUser;
-              window.currentMongoUserId = mongoUser?._id || null;
-              updateAuthUI(mongoUser);
-            } else {
-              window.currentUser = user;
-              window.currentMongoUserId = null;
-              updateAuthUI(user);
-            }
-          } catch (apiErr) {
-            console.warn('[ApiClient] Backend verifyUser error, falling back to Firebase user:', apiErr);
-            window.currentUser = user;
-            window.currentMongoUserId = null;
-            updateAuthUI(user);
-          }
-
+          const syncedUser = await syncFirebaseUserWithBackend(result.user);
+          updateAuthUI(syncedUser);
           closeAuthModal();
-          showToast(isHi ? `नमस्ते, ${window.currentUser?.fullName || user.displayName || 'किसान मित्र'}! गूगल लॉगिन सफल।` : `Welcome, ${window.currentUser?.fullName || user.displayName || 'Farmer Partner'}! Signed in with Google.`);
+          await loadSavedRecipes();
+          showToast(isHi ? `नमस्ते, ${syncedUser?.fullName || result.user.displayName || 'किसान मित्र'}! गूगल लॉगिन सफल।` : `Welcome, ${syncedUser?.fullName || result.user.displayName || 'Farmer Partner'}! Signed in with Google.`);
         } else {
-          // Seamless simulated OAuth flow for local demonstration with placeholder configuration
+          // Seamless simulated OAuth flow for local demonstration when Firebase config is placeholder
           await new Promise(res => setTimeout(res, 350));
           const mockUser = {
             displayName: "Ramesh Kumar (Demo Farmer)",
@@ -3517,27 +3810,15 @@ document.addEventListener('DOMContentLoaded', () => {
             firstName: "Ramesh",
             email: "ramesh.farmer@kvk.in",
             firebaseUid: "demo-farmer-uid-123",
-            _id: "mongo-user-demo-001"
+            _id: "local-user-demo-001"
           };
 
-          try {
-            if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
-              const mongoUser = await window.ApiClient.verifyUser('mock-dev-token-ramesh-123');
-              window.currentUser = mongoUser;
-              window.currentMongoUserId = mongoUser?._id || mockUser._id;
-              updateAuthUI(mongoUser);
-            } else {
-              window.currentUser = mockUser;
-              window.currentMongoUserId = mockUser._id;
-              updateAuthUI(mockUser);
-            }
-          } catch (e) {
-            window.currentUser = mockUser;
-            window.currentMongoUserId = mockUser._id;
-            updateAuthUI(mockUser);
-          }
-
+          window.currentUser = mockUser;
+          window.currentDbUser = mockUser;
+          window.currentMongoUserId = mockUser._id;
+          updateAuthUI(mockUser);
           closeAuthModal();
+          await loadSavedRecipes();
           showToast(isHi ? 'डेमो गूगल प्रमाणीकरण: रमेश कुमार के रूप में साइन इन हुआ।' : 'Demo Google Auth: Signed in as Ramesh. (Replace YOUR_FIREBASE_KEY for live auth)');
         }
       } catch (err) {
@@ -3553,12 +3834,8 @@ document.addEventListener('DOMContentLoaded', () => {
           firebaseAuth.signOut().catch(err => console.warn('[Firebase] Sign-out error:', err));
         }
       } catch (e) {}
-      window.currentUser = null;
-      window.currentMongoUserId = null;
-      if (window.ApiClient && typeof window.ApiClient.setToken === 'function') {
-        window.ApiClient.setToken(null);
-      }
       updateAuthUI(null);
+      loadSavedRecipes();
       showToast(isHi ? 'सफलतापूर्वक साइन आउट किया गया।' : 'Signed out successfully.');
     }
 
@@ -3572,6 +3849,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (savedUser) {
         const parsed = JSON.parse(savedUser);
         window.currentUser = parsed;
+        window.currentDbUser = parsed;
         window.currentMongoUserId = parsed._id || null;
         updateAuthUI(parsed);
       }
@@ -3580,23 +3858,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (firebaseAuth && firebaseConfig.apiKey !== 'YOUR_FIREBASE_KEY') {
       firebaseAuth.onAuthStateChanged(async (user) => {
         if (user) {
-          try {
-            const token = await user.getIdToken();
-            if (window.ApiClient && typeof window.ApiClient.verifyUser === 'function') {
-              const mongoUser = await window.ApiClient.verifyUser(token);
-              window.currentUser = mongoUser;
-              window.currentMongoUserId = mongoUser?._id || null;
-              updateAuthUI(mongoUser);
-            } else {
-              window.currentUser = user;
-              window.currentMongoUserId = null;
-              updateAuthUI(user);
-            }
-          } catch (e) {
-            window.currentUser = user;
-            window.currentMongoUserId = null;
-            updateAuthUI(user);
-          }
+          const syncedUser = await syncFirebaseUserWithBackend(user);
+          updateAuthUI(syncedUser);
+          await loadSavedRecipes();
         }
       });
     }

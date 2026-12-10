@@ -5855,6 +5855,168 @@ button {
 }
 
 /* =========================================================================
+   Full-Stack Persistence UI: Status Pill, Saved Recipes & FCO Certificate
+   ========================================================================= */
+.backend-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1.5px solid var(--border-medium);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.backend-status-pill .bsp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #D97706;
+}
+
+.backend-status-pill.status-online {
+  background-color: var(--green-light);
+  border-color: var(--green-border);
+  color: var(--green-hover);
+}
+
+.backend-status-pill.status-online .bsp-dot {
+  background-color: var(--green-primary);
+}
+
+.backend-status-pill.status-local {
+  background-color: var(--bg-surface-amber);
+  border-color: var(--saffron-border);
+  color: #92400E;
+}
+
+.saved-recipes-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--border-medium);
+}
+
+.srs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.srs-title {
+  font-family: var(--font-family-title);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.srs-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background-color: var(--green-light);
+  border: 1px solid var(--green-border);
+  color: var(--green-hover);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.saved-recipes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.saved-recipes-empty {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  background-color: var(--bg-primary);
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.saved-recipe-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-primary);
+  border: 1.5px solid var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  box-shadow: 2px 2px 0px var(--text-primary);
+}
+
+.sri-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sri-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sri-meta {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.btn-delete-recipe {
+  background-color: #FEF2F2;
+  color: #DC2626;
+  border: 1.5px solid #FCA5A5;
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-delete-recipe:hover {
+  background-color: #FEE2E2;
+  border-color: #DC2626;
+}
+
+.cab-btn-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.saved-fco-batch-badge {
+  width: 100%;
+  text-align: right;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #86EFAC;
+  margin-top: 4px;
+}
+
+/* =========================================================================
    CONSOLIDATED RESPONSIVE MEDIA QUERIES (Strictly Descending Order)
    ========================================================================= */
 
