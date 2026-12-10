@@ -1935,6 +1935,67 @@
     <div class="toast-message" id="toast-message">Simulation updated successfully.</div>
   </div>
 
+  <!-- KrishiMitra AI Floating Agronomist Trigger Button & Chat Drawer -->
+  <button
+    type="button"
+    class="krishimitra-fab"
+    id="krishimitra-fab"
+    aria-label="Open KrishiMitra AI Agronomist Assistant"
+    aria-expanded="false"
+    aria-controls="krishimitra-drawer"
+  >
+    <span class="km-fab-tricolor" aria-hidden="true"></span>
+    <span class="km-fab-icon" aria-hidden="true">🌾</span>
+    <span class="km-fab-label" data-i18n="km_fab_label">KrishiMitra AI</span>
+  </button>
+
+  <aside
+    class="krishimitra-drawer"
+    id="krishimitra-drawer"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="krishimitra-title"
+    aria-hidden="true"
+  >
+    <div class="km-drawer-header">
+      <div class="km-header-left">
+        <div class="km-avatar-badge" aria-hidden="true">🤖</div>
+        <div>
+          <h3 class="km-title" id="krishimitra-title" data-i18n="km_title">KrishiMitra AI Agronomist</h3>
+          <span class="km-subtitle" id="krishimitra-context-badge" data-i18n="km_subtitle">Grounded in FCO 1985 &amp; Govt. Schemes</span>
+        </div>
+      </div>
+      <button type="button" class="km-close-btn" id="krishimitra-close" aria-label="Close KrishiMitra AI chat">&times;</button>
+    </div>
+
+    <div class="km-messages-feed" id="krishimitra-messages" aria-live="polite">
+      <div class="km-msg km-msg-ai">
+        <div class="km-msg-bubble" data-i18n="km_welcome">Namaste! Ask me about your selected farm waste, optimal biochar/microbial blends, or NABARD/PKVY/SMAM subsidies.</div>
+      </div>
+    </div>
+
+    <div class="km-starter-chips" id="krishimitra-starters" role="group" aria-label="Suggested questions">
+      <button type="button" class="km-chip-btn" data-starter-key="km_chip_1" data-i18n="km_chip_1">Best fertilizer for my selected waste?</button>
+      <button type="button" class="km-chip-btn" data-starter-key="km_chip_2" data-i18n="km_chip_2">Which subsidy or loan fits me?</button>
+      <button type="button" class="km-chip-btn" data-starter-key="km_chip_3" data-i18n="km_chip_3">Explain conversion steps simply</button>
+    </div>
+
+    <form class="km-input-bar" id="krishimitra-form">
+      <input
+        type="text"
+        id="krishimitra-input"
+        class="km-input"
+        placeholder="Ask KrishiMitra AI in English or Hindi..."
+        aria-label="Ask KrishiMitra AI"
+        autocomplete="off"
+        maxlength="600"
+      />
+      <button type="submit" class="km-send-btn" id="krishimitra-send" aria-label="Send message">
+        <span data-i18n="km_send">Send</span>
+      </button>
+    </form>
+  </aside>
+
   <!-- Persistent Site Footer -->
   <footer class="site-footer">
     <div class="footer-tricolor-bar" aria-hidden="true"></div>

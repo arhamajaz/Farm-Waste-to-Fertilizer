@@ -197,6 +197,23 @@
       return this._request('/reports/mine', { method: 'GET' });
     }
 
+    /**
+     * Query KrishiMitra AI Agronomist via Express Gemini proxy
+     * @param {string} message
+     * @param {string} language - 'en' or 'hi'
+     * @param {Object} dashboardContext
+     */
+    async askKrishiMitra(message, language = 'en', dashboardContext = {}) {
+      return this._request('/ai/ask', {
+        method: 'POST',
+        body: JSON.stringify({
+          message,
+          language,
+          dashboardContext
+        })
+      });
+    }
+
     // Backwards-compatible aliases
     async verifyUser(idToken) {
       return this.verifyAndSyncUser(idToken);

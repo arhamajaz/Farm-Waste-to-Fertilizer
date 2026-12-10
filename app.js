@@ -229,6 +229,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    // Update KrishiMitra input placeholder safely on every language change
+    const kmInputEl = document.getElementById('krishimitra-input');
+    if (kmInputEl && dict[lang].km_placeholder) {
+      kmInputEl.setAttribute('placeholder', dict[lang].km_placeholder);
+    }
+
     // Update Language Toggle Button Displays
     const buttonText = lang === 'hi' ? 'हिन्दी / English' : 'English / हिन्दी';
     if (langText) langText.textContent = buttonText;
@@ -3638,6 +3644,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         showToast(isHi ? 'उच्च गुणवत्ता वाली पीडीएफ रिपोर्ट तैयार की जा रही है...' : 'Generating enterprise high-fidelity PDF report...');
 
+        // Guarantee container is visible prior to html2canvas rasterization
+        dashboardContainer.classList.add('reveal-visible');
+
         const opt = {
           margin: 10,
           filename: 'KrishiUrja_BioRefinery_Report.pdf',
@@ -3648,7 +3657,8 @@ document.addEventListener('DOMContentLoaded', () => {
             logging: false,
             backgroundColor: '#F8FAF9'
           },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
 
         try {
@@ -3904,6 +3914,195 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } catch (animErr) {
     console.warn('[ScrollAnimations] Observer initialization failed:', animErr);
+  }
+
+  // =========================================================================
+  // 13. KrishiMitra AI Floating Agronomist Chat Widget (Event Delegation)
+  // =========================================================================
+  try {
+    const kmFab = document.getElementById('krishimitra-fab');
+    const kmDrawer = document.getElementById('krishimitra-drawer');
+    const kmMessages = document.getElementById('krishimitra-messages');
+    const kmForm = document.getElementById('krishimitra-form');
+    const kmInput = document.getElementById('krishimitra-input');
+    const kmSendBtn = document.getElementById('krishimitra-send');
+
+    function gatherDashboardContext() {
+      const biochar = parseInt(document.getElementById('slider-biochar')?.value || '45', 10);
+      const microbes = parseInt(document.getElementById('slider-microbes')?.value || '20', 10);
+      const minerals = parseInt(document.getElementById('slider-minerals')?.value || '35', 10);
+      const fcoStatus = document.getElementById('fco-compliance-status')?.textContent?.trim() || 'FCO 1985 Grade';
+
+      return {
+        selectedFeedstock: activeWasteId || 'rice-husk',
+        userRole: activeHubRole === 'all' ? 'farmer' : activeHubRole,
+        state: activeRegionalProfile || 'PB',
+        activeRatios: { biochar, microbes, minerals },
+        fcoStatus
+      };
+    }
+
+    /**
+     * Safely format plain text / bullet lists into DOM elements without raw innerHTML (XSS-safe)
+     */
+    function appendSafeFormattedMessage(bubbleEl, rawText) {
+      const lines = String(rawText || '').split(/\r?\n/);
+      let currentUl = null;
+
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line) {
+          currentUl = null;
+          return;
+        }
+
+        const bulletMatch = line.match(/^([-*•]|\d+\.)\s+(.*)$/);
+        if (bulletMatch) {
+          if (!currentUl) {
+            currentUl = document.createElement('ul');
+            bubbleEl.appendChild(currentUl);
+          }
+          const li = document.createElement('li');
+          li.textContent = bulletMatch[2].replace(/\*\*/g, '');
+          currentUl.appendChild(li);
+        } else {
+          currentUl = null;
+          const p = document.createElement('p');
+          p.textContent = line.replace(/\*\*/g, '');
+          bubbleEl.appendChild(p);
+        }
+      });
+
+      if (!bubbleEl.hasChildNodes()) {
+        const p = document.createElement('p');
+        p.textContent = String(rawText || '');
+        bubbleEl.appendChild(p);
+      }
+    }
+
+    function appendChatMessage(role, text, isLoading = false) {
+      if (!kmMessages) return null;
+      const wrapper = document.createElement('div');
+      wrapper.className = `km-msg ${role === 'user' ? 'km-msg-user' : 'km-msg-ai'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'km-msg-bubble';
+
+      if (isLoading) {
+        const span = document.createElement('span');
+        span.className = 'km-typing-dots';
+        span.textContent = currentLang === 'hi' ? 'कृषिमित्र AI सोच रहा है...' : 'KrishiMitra AI is thinking...';
+        bubble.appendChild(span);
+      } else if (role === 'user') {
+        bubble.textContent = text;
+      } else {
+        appendSafeFormattedMessage(bubble, text);
+      }
+
+      wrapper.appendChild(bubble);
+      kmMessages.appendChild(wrapper);
+      kmMessages.scrollTop = kmMessages.scrollHeight;
+      return wrapper;
+    }
+
+    function toggleChatDrawer(forceOpen) {
+      if (!kmDrawer || !kmFab) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !kmDrawer.classList.contains('open');
+      kmDrawer.classList.toggle('open', shouldOpen);
+      kmDrawer.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+      kmFab.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (shouldOpen && kmInput) {
+        setTimeout(() => kmInput.focus(), 80);
+      }
+    }
+
+    async function sendKrishiMitraQuery(queryText) {
+      const trimmed = String(queryText || '').trim();
+      if (!trimmed) return;
+      const isHi = (currentLang === 'hi');
+
+      appendChatMessage('user', trimmed);
+      if (kmInput) kmInput.value = '';
+      if (kmSendBtn) kmSendBtn.disabled = true;
+
+      const loadingNode = appendChatMessage('ai', '', true);
+      const ctx = gatherDashboardContext();
+
+      try {
+        const client = window.KrishiApiClient;
+        if (!client || typeof client.askKrishiMitra !== 'function') {
+          throw new Error('ApiClient unavailable');
+        }
+
+        const res = await client.askKrishiMitra(trimmed, currentLang, ctx);
+        if (loadingNode && loadingNode.parentNode) {
+          loadingNode.parentNode.removeChild(loadingNode);
+        }
+
+        if (res.ok && res.data?.reply) {
+          appendChatMessage('ai', res.data.reply);
+        } else if (res.offline) {
+          appendChatMessage(
+            'ai',
+            isHi
+              ? 'ऑफ़लाइन / लोकल मोड: बैकएंड सर्वर अभी उपलब्ध नहीं है। आप बिना इंटरनेट के भी खाद कैलकुलेटर, एसओपी गाइड और सरकारी योजना केंद्र का उपयोग कर सकते हैं।'
+              : 'Offline / Local Mode: The backend AI server is currently unreachable. You can continue using all feedstock analyzers, SOP playbooks, and policy lookup tools offline.'
+          );
+        } else if (res.status === 503) {
+          appendChatMessage(
+            'ai',
+            isHi
+              ? 'कृषिमित्र AI सेवा अभी कॉन्फ़िगर नहीं है (backend/.env में GEMINI_API_KEY जोड़ें)।'
+              : 'KrishiMitra AI is not configured yet (add GEMINI_API_KEY in backend/.env to enable live Gemini responses).'
+          );
+        } else {
+          appendChatMessage(
+            'ai',
+            res.error || (isHi ? 'AI उत्तर प्राप्त करने में समस्या हुई।' : 'Unable to fetch AI response right now.')
+          );
+        }
+      } catch (err) {
+        if (loadingNode && loadingNode.parentNode) {
+          loadingNode.parentNode.removeChild(loadingNode);
+        }
+        appendChatMessage(
+          'ai',
+          isHi
+            ? 'कनेक्शन त्रुटि: कृपया कुछ समय बाद पुनः प्रयास करें।'
+            : 'Connection error: Please check backend availability and try again.'
+        );
+      } finally {
+        if (kmSendBtn) kmSendBtn.disabled = false;
+      }
+    }
+
+    kmFab?.addEventListener('click', () => toggleChatDrawer());
+
+    // Event Delegation inside KrishiMitra drawer for close button and starter chips
+    kmDrawer?.addEventListener('click', (e) => {
+      if (e.target.closest('#krishimitra-close')) {
+        toggleChatDrawer(false);
+        return;
+      }
+
+      const chipBtn = e.target.closest('.km-chip-btn');
+      if (chipBtn) {
+        sendKrishiMitraQuery(chipBtn.textContent);
+      }
+    });
+
+    kmForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendKrishiMitraQuery(kmInput ? kmInput.value : '');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && kmDrawer?.classList.contains('open')) {
+        toggleChatDrawer(false);
+      }
+    });
+  } catch (kmErr) {
+    console.warn('[KrishiMitra] Widget initialization error:', kmErr);
   }
 
   // =========================================================================

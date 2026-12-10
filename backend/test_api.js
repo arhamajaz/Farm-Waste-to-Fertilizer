@@ -113,9 +113,34 @@ async function runSmokeTests() {
     );
     assert.strictEqual(publicRecipesRes.body.success, true, 'Expected success: true on /api/recipes');
     assert.ok(Array.isArray(publicRecipesRes.body.recipes), 'Expected recipes array');
-    console.log(`✅ [5/5] GET /api/recipes -> 200 OK (count: ${publicRecipesRes.body.count})`);
+    console.log(`✅ [5/7] GET /api/recipes -> 200 OK (count: ${publicRecipesRes.body.count})`);
 
-    console.log('=== ALL 5 BACKEND API SMOKE TESTS PASSED ===');
+    // 6. POST /api/ai/ask with empty message -> 400 Bad Request
+    const emptyAiRes = await request(port, 'POST', '/api/ai/ask', {}, {
+      message: '   ',
+      language: 'en'
+    });
+    assert.strictEqual(
+      emptyAiRes.status,
+      400,
+      `Expected POST /api/ai/ask with empty message 400, got ${emptyAiRes.status}`
+    );
+    assert.strictEqual(emptyAiRes.body.ok, false, 'Expected ok: false on empty AI message');
+    console.log('✅ [6/7] POST /api/ai/ask (empty message) -> 400 Bad Request');
+
+    // 7. POST /api/ai/ask with valid message -> 200 (live key) or 503 (placeholder key)
+    const validAiRes = await request(port, 'POST', '/api/ai/ask', {}, {
+      message: 'Best fertilizer for rice husk?',
+      language: 'en',
+      dashboardContext: { selectedFeedstock: 'rice-husk', userRole: 'farmer', state: 'PB' }
+    });
+    assert.ok(
+      [200, 503].includes(validAiRes.status),
+      `Expected POST /api/ai/ask valid payload 200 or 503, got ${validAiRes.status}`
+    );
+    console.log(`✅ [7/7] POST /api/ai/ask (valid payload) -> ${validAiRes.status} (${validAiRes.body.ok ? 'live reply received' : validAiRes.body.error})`);
+
+    console.log('=== ALL 7 BACKEND API SMOKE TESTS PASSED ===');
   } catch (err) {
     console.error('❌ Smoke test failed:', err);
     process.exitCode = 1;

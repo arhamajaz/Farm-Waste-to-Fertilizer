@@ -7,6 +7,7 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth.routes');
 const recipesRoutes = require('./routes/recipes.routes');
 const reportsRoutes = require('./routes/reports.routes');
+const aiRoutes = require('./routes/ai.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -39,7 +40,8 @@ app.get('/', (req, res) => {
       health: '/api/health',
       auth: '/api/auth',
       recipes: '/api/recipes',
-      reports: '/api/reports'
+      reports: '/api/reports',
+      ai: '/api/ai'
     },
     status: 'Operational'
   });
@@ -67,6 +69,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/recipes', recipesRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/ai', aiRoutes);
 
 // 404 Catch-All Handler
 app.use((req, res) => {

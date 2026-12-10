@@ -178,6 +178,17 @@ const translations = {
     "status_cloud_synced": "Cloud Synced",
     "status_api_ready": "API Ready (Local DB)",
 
+    // KrishiMitra AI Floating Agronomist
+    "km_fab_label": "KrishiMitra AI",
+    "km_title": "KrishiMitra AI Agronomist",
+    "km_subtitle": "Grounded in FCO 1985 & Govt. Schemes",
+    "km_welcome": "Namaste! Ask me about your selected farm waste, optimal biochar/microbial blends, or NABARD/PKVY/SMAM subsidies.",
+    "km_chip_1": "Best fertilizer for my selected waste?",
+    "km_chip_2": "Which subsidy or loan fits me?",
+    "km_chip_3": "Explain conversion steps simply",
+    "km_placeholder": "Ask KrishiMitra AI in English or Hindi...",
+    "km_send": "Send",
+
     // Helpful Information, Policy, Loans & Crop Guide Hub
     "hub_badge": "Agronomic Decision & Policy Hub",
     "hub_section_title": "Helpful Information, Subsidies & Crop Guide",
@@ -389,6 +400,17 @@ const translations = {
     "status_local_mode": "लोकल मोड",
     "status_cloud_synced": "क्लाउड सिंक्ड",
     "status_api_ready": "एपीआई तैयार (लोकल DB)",
+
+    // KrishiMitra AI Floating Agronomist
+    "km_fab_label": "कृषिमित्र AI",
+    "km_title": "कृषिमित्र AI कृषि सलाहकार",
+    "km_subtitle": "FCO 1985 एवं सरकारी योजनाओं पर आधारित",
+    "km_welcome": "नमस्ते! अपने चुने हुए कृषि अवशेष, आदर्श बायो-उर्वरक मिश्रण, या नाबार्ड/पीकेवीवाई/एसएमएएम सब्सिडी के बारे में पूछें।",
+    "km_chip_1": "मेरे चुने हुए कचरे के लिए सर्वोत्तम खाद?",
+    "km_chip_2": "मेरे लिए कौन सी सब्सिडी या ऋण सही है?",
+    "km_chip_3": "रूपांतरण के चरण सरल भाषा में समझाएं",
+    "km_placeholder": "हिन्दी या अंग्रेज़ी में कृषिमित्र AI से पूछें...",
+    "km_send": "भेजें",
 
     // Helpful Information, Policy, Loans & Crop Guide Hub
     "hub_badge": "कृषि निर्णय एवं नीति केंद्र",
